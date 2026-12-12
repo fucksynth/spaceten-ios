@@ -1,10 +1,12 @@
 {
   "1.1.0": {
     "ru": [
+      "новая главная: ты сверху (статус, друзья, просмотры), заявки в друзья можно принять прямо там, быстрые кнопки «запись в блог / бюллетень / написать», новые люди и что нового у друзей",
       "весь сайт подогнан под телефон: крупнее мелкий текст, удобные поля и кнопки, меню «вид» и теги — строкой сверху, главная в одну колонку, вкладки настроек листаются",
       "ссылки из подвала сайта (правила, конфиденциальность, пожаловаться) теперь внизу «ещё»"
     ],
     "en": [
+      "new home: you on top (status, friends, views), accept friend requests right there, quick buttons for a blog post / bulletin / message, cool new people and what's new with friends",
       "the whole site fits a phone now: small text is bigger, fields and buttons are easy to hit, the «view» menus and tags sit in a row on top, home is one column, settings tabs scroll",
       "the site's footer links (rules, privacy, report) are at the bottom of «more» now"
     ]

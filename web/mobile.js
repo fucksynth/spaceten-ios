@@ -8,7 +8,7 @@
   // the app icon for the hello page, 256px pixel art
   const ICON = "{ICON}";
   // the bars, once they're on the page
-  let built = false, top_, tabs, friends, newsBox;
+  let built = false, top_, tabs, friends, newsBox, homeBox;
   const say = m => { try { window.webkit?.messageHandlers?.st?.postMessage(JSON.stringify(m)); } catch {} };
 
   // ---------- words ----------
@@ -42,6 +42,12 @@
       hi2: "новое прилетает само, переустанавливать почти никогда не надо.",
       hibug: "клиент сделан одним человеком, баги бывают. нашёл — напиши", next: "дальше",
       people_h: "люди", chats_h: "в переписках", short: "ещё пару букв", typing: "ищу…",
+      h_friends: ["друг", "друга", "друзей"], h_views: ["просмотр", "просмотра", "просмотров"], h_days: ["день с нами", "дня с нами", "дней с нами"],
+      h_status: "добавить статус", h_req1: "новая заявка в друзья", h_reqN: "заявки в друзья", h_wants: "хочет дружить", h_and: "и ещё",
+      h_accept: "принять", h_decline: "отклонить", h_open: "открыть", h_blog: "запись в блог", h_bull: "бюллетень", h_write: "написать",
+      h_new: "новые интересные люди", h_online: "друзья в сети", h_feed: "что нового у друзей", h_fresh: "свежее на сайте", h_all: "все",
+      h_kind: { blog: "блог", bulletin: "бюллетень", forum: "форум" }, h_now: "только что", h_min: "мин", h_hour: "ч", h_day: "дн",
+      h_empty: "друзья пока ничего не писали", h_support: "помогите оплатить работу сайта", h_fail: "не получилось, попробуй ещё раз",
     },
     en: {
       home: "home", messages: "messages", activity: "activity", people: "people", more: "more",
@@ -72,6 +78,12 @@
       hi2: "new stuff arrives by itself, you almost never need to reinstall.",
       hibug: "one person made this, bugs happen. found one? write to", next: "next",
       people_h: "people", chats_h: "in chats", short: "a couple more letters", typing: "searching…",
+      h_friends: ["friend", "friends", "friends"], h_views: ["view", "views", "views"], h_days: ["day with us", "days with us", "days with us"],
+      h_status: "add a status", h_req1: "new friend request", h_reqN: "friend requests", h_wants: "wants to be friends", h_and: "and",
+      h_accept: "accept", h_decline: "decline", h_open: "open", h_blog: "blog post", h_bull: "bulletin", h_write: "write",
+      h_new: "cool new people", h_online: "friends online", h_feed: "what's new with friends", h_fresh: "fresh on the site", h_all: "all",
+      h_kind: { blog: "blog", bulletin: "bulletin", forum: "forum" }, h_now: "just now", h_min: "min", h_hour: "h", h_day: "d",
+      h_empty: "your friends haven't posted yet", h_support: "help pay for the site", h_fail: "didn't work, try again",
     },
   };
   const lang = () => S.settings?.lang || (/^ru/i.test(navigator.language) ? "ru" : "en");
@@ -277,6 +289,48 @@ html[data-stm-page] #stm-page{display:block}
 #stm-page .hit b{font-weight:bold}
 #stm-page .hit small{display:block;color:var(--stm-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stm-page .hit mark{background:color-mix(in srgb,var(--stm-accent) 35%,transparent);color:inherit}
+html[data-stm-home] #root main.legacy-home,html[data-stm-home] #stm-friends{display:none!important}
+html[data-stm-home] #root .container{min-height:0!important}
+#stm-home{display:none;font:15px/1.35 -apple-system,system-ui,"SF Pro Text",Verdana,sans-serif;color:var(--stm-text);text-align:left;padding:14px 0 20px;background:var(--stm-bg);-webkit-user-select:none;user-select:none}
+html[data-stm-home] #stm-home{display:block}
+#stm-home *{box-sizing:border-box;margin:0;font:inherit;color:inherit;letter-spacing:0;text-transform:none}
+#stm-home button{background:none;border:0;padding:0;border-radius:0;cursor:pointer;text-align:left;min-height:0;width:auto;box-shadow:none}
+#stm-home .card{margin:0 16px;background:var(--stm-card);border:1px solid var(--stm-line);border-radius:14px}
+#stm-home .me{display:flex;gap:14px;align-items:center;padding:14px;width:calc(100% - 32px)}
+#stm-home .me .stm-ava{border-radius:12px}
+#stm-home .me .s{flex:1;min-width:0}
+#stm-home .me b{display:block;font-size:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-home .me small{display:block;color:var(--stm-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-home .me small.add{color:var(--stm-link)}
+#stm-home .nums{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--stm-muted)}
+#stm-home .nums i{font-style:normal;font-weight:700;color:var(--stm-text)}
+#stm-home .req{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;margin-top:10px;border-color:color-mix(in srgb,#e0435a 55%,var(--stm-line));background:color-mix(in srgb,#e0435a 10%,var(--stm-card))}
+#stm-home .req .s{flex:1;min-width:0}
+#stm-home .req .btns{display:flex;justify-content:flex-end;align-items:center;gap:12px;width:100%}
+#stm-home .req b{display:block;font-weight:600}
+#stm-home .req small{display:block;color:var(--stm-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-home .yes{padding:7px 14px;border-radius:16px;background:var(--stm-accent);color:#fff;font-weight:600;font-size:14px;flex:none}
+#stm-home .no{padding:7px 4px;color:var(--stm-muted);font-size:14px;flex:none}
+#stm-home .acts{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto;scrollbar-width:none}
+#stm-home .pill{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:18px;background:var(--stm-card);border:1px solid var(--stm-line);font-size:14px;white-space:nowrap;flex:none}
+#stm-home .pill .stm-i{width:16px;height:16px;color:var(--stm-link)}
+#stm-home .h{display:flex;justify-content:space-between;align-items:baseline;margin:20px 16px 8px;color:var(--stm-muted);font-size:13px}
+#stm-home .h button{color:var(--stm-link);font-size:13px}
+#stm-home .strip{display:flex;gap:12px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
+#stm-home .person{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;flex:none;font-size:12px;text-align:center}
+#stm-home .person span:last-child{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-home .person .stm-ava{border-radius:50%}
+#stm-home .person.on .pic{position:relative}
+#stm-home .person.on .pic::after{content:"";position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#43a047;border:2px solid var(--stm-bg)}
+#stm-home .post{display:block;width:100%;padding:12px 14px;border-top:1px solid var(--stm-line)}
+#stm-home .post:first-child{border-top:0}
+#stm-home .post .m{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--stm-muted);min-width:0}
+#stm-home .post .m b{color:var(--stm-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+#stm-home .post .m .stm-ava{border-radius:50%}
+#stm-home .post .t{display:block;font-weight:600;margin:5px 0 2px;overflow-wrap:anywhere}
+#stm-home .post .x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--stm-muted);font-size:14px;overflow-wrap:anywhere}
+#stm-home .empty{padding:16px 14px;color:var(--stm-muted);font-size:14px;text-align:center}
+#stm-home .help{display:block;margin:18px auto 0;color:var(--stm-muted);font-size:13px;text-align:center}
 #stm-page .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:4px 24px 10px;color:var(--stm-muted);font-size:13px}
 #stm-page .foot button{padding:4px 0;color:var(--stm-muted)}
 #stm-page .msg{padding:6px 16px;color:var(--stm-muted);font-size:14px}
@@ -647,9 +701,10 @@ html[data-stm-page] #stm-page{display:block}
       },
     }, icon(k), el("span", {}, t[k]), el("span", { class: "dot", hidden: true }))));
     friends = el("div", { id: "stm-friends", hidden: true });
+    homeBox = el("div", { id: "stm-home" });
     document.body.append(top_, tabs, el("div", { id: "stm-page" }));
     const root = document.getElementById("root");
-    root ? root.before(friends) : document.body.prepend(friends);
+    root ? root.before(friends, homeBox) : document.body.prepend(friends, homeBox);
     // the bar on top grows when "who wrote" shows up, the page moves down with it
     new ResizeObserver(() => document.documentElement.style.setProperty("--stm-top", top_.offsetHeight + "px")).observe(top_);
     bars();
@@ -684,6 +739,7 @@ html[data-stm-page] #stm-page{display:block}
       newsBox.replaceChildren(el("span", { class: "faces" }, who.list.map(x => face(x.image, x.name, 26))),
         el("span", { class: "t" }, el("b", {}, text), " ", who.n > 1 ? t.wroteN : t.wrote1), icon("right"));
     }
+    homeView(/^\/(home)?$/.test(path) && !page);
     // friends online, on the home page only
     const on = news.online, home = /^\/(home)?$/.test(path) && !page && set().friends !== false && on.list.length > 0;
     friends.hidden = !home;
@@ -691,6 +747,132 @@ html[data-stm-page] #stm-page{display:block}
       friends.replaceChildren(el("span", { class: "lbl" }, `${t.online}: ${on.n}`), ...on.list.map(p => el("button", { onclick: () => go(p.path) },
         el("span", { class: "pic" }, face(p.image, p.name, 44)), el("span", {}, p.name))));
     }
+  }
+
+  // ---------- home: you on top, what needs you, what's new ----------
+  // all of it comes from the site's own api, the site's home stays underneath for when we can't (logged out, api down)
+  const api = async (path, method = "GET") => {
+    const r = await fetch("/api/v1" + path, method === "GET" ? { credentials: "same-origin", cache: "no-store" }
+      : { method, credentials: "same-origin", headers: { "X-SpaceTen-Request": "1" } });
+    if (!r.ok) throw Error(r.status);
+    return method === "GET" ? r.json() : null;
+  };
+  const many = (n, forms) => {
+    if (lang() !== "ru") return forms[n === 1 ? 0 : 1];
+    const a = n % 10, b = n % 100;
+    return forms[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2];
+  };
+  const ago = iso => {
+    const t = w(), m = Math.max(0, (Date.now() - Date.parse(iso)) / 60000);
+    return m < 1 ? t.h_now : m < 60 ? `${Math.floor(m)} ${t.h_min}` : m < 1440 ? `${Math.floor(m / 60)} ${t.h_hour}` : `${Math.floor(m / 1440)} ${t.h_day}`;
+  };
+  let H = null, hAt = 0, hBusy = false, hKey = "";
+  try { H = JSON.parse(sessionStorage.getItem("stm-home") || "null"); } catch {}
+  async function homeLoad() {
+    if (hBusy) return;
+    hBusy = true;
+    try {
+      const me = await api("/auth/me");
+      const id = me.id ?? me.user?.id, nick = me.username ?? me.user?.username;
+      if (!id || !nick) throw Error("me");
+      const safe = p => p.catch(() => null);
+      const [prof, req, fresh, bull, blogs] = await Promise.all([
+        safe(api("/people/" + encodeURIComponent(nick))),
+        safe(api("/me/requests?direction=incoming&page=1")),
+        safe(api("/people?view=new&limit=12")),
+        safe(api("/entries?kind=bulletin&compact=true&friends_only=true")),
+        safe(api("/entries?kind=blog&compact=true&subscribed_only=true")),
+      ]);
+      let feed = [...(bull ?? []), ...(blogs ?? [])].filter(e => e && e.author_id !== id), friendsFeed = true;
+      if (!feed.length) {
+        // nothing from friends yet: show what's fresh on the site, so a new account doesn't stare at an empty page
+        feed = (await safe(api("/entries?kind=bulletin&compact=true"))) ?? [];
+        friendsFeed = false;
+      }
+      feed.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      H = { id, nick, prof: prof ?? { username: nick, display_name: me.display_name ?? nick }, req: req?.items ?? [], reqN: req?.total ?? req?.items?.length ?? 0,
+        fresh: (fresh ?? []).filter(p => p.id !== id).slice(0, 12), feed: feed.slice(0, 10), friendsFeed };
+      hAt = Date.now();
+      try { sessionStorage.setItem("stm-home", JSON.stringify(H)); } catch {}
+    } catch {
+      // logged out or the api said no: give the page back to the site
+      H = null;
+    } finally {
+      hBusy = false;
+    }
+    if (built) bars();
+  }
+  async function answer(who, yes, btn) {
+    btn.disabled = true;
+    try {
+      await api("/me/friends/" + encodeURIComponent(who), yes ? "PUT" : "DELETE");
+      H.req = H.req.filter(r => r.id !== who);
+      H.reqN = Math.max(0, H.reqN - 1);
+      drawHome();
+      homeLoad();
+    } catch {
+      btn.disabled = false;
+      alert(w().h_fail);
+    }
+  }
+  function drawHome() {
+    if (!H) return;
+    const t = w(), p = H.prof, name = p.display_name || p.username;
+    const line = p.status || p.mood || p.intro || "";
+    const days = p.created_at ? Math.max(1, Math.round((Date.now() - Date.parse(p.created_at)) / 864e5)) : 0;
+    const nums = [[p.friend_count ?? 0, t.h_friends], [p.views_count ?? 0, t.h_views], days && [days, t.h_days]].filter(Boolean);
+    const prof = "/profile/" + encodeURIComponent(p.username || H.nick);
+    const kids = [
+      el("button", { class: "card me", onclick: () => go(prof) }, media(p.avatar_id, name, 64),
+        el("div", { class: "s" }, el("b", {}, name),
+          line ? el("small", {}, line) : el("small", { class: "add", onclick: e => { e.stopPropagation(); go("/edit_status"); } }, t.h_status),
+          el("div", { class: "nums" }, nums.map(([n, f]) => el("span", {}, el("i", {}, n), " ", many(n, f)))))),
+    ];
+    if (H.reqN > 0) {
+      const r = H.req[0];
+      const who = r ? (r.display_name || r.username) : "";
+      const more = H.reqN > 1 ? ` ${t.h_and} ${H.reqN - 1}` : "";
+      kids.push(el("div", { class: "card req" }, r ? media(r.avatar_id, who, 36) : null,
+        el("button", { class: "s", onclick: () => go("/requests") }, el("b", {}, H.reqN > 1 ? `${t.h_reqN}: ${H.reqN}` : t.h_req1), el("small", {}, `${who}${more} — ${t.h_wants}`)),
+        el("div", { class: "btns" }, r && H.reqN === 1 ? [el("button", { class: "no", onclick: e => answer(r.id, false, e.currentTarget) }, t.h_decline),
+          el("button", { class: "yes", onclick: e => answer(r.id, true, e.currentTarget) }, t.h_accept)]
+          : el("button", { class: "yes", onclick: () => go("/requests") }, t.h_open))));
+    }
+    kids.push(el("div", { class: "acts" },
+      el("button", { class: "pill", onclick: () => go("/create_blog") }, icon("blog"), t.h_blog),
+      el("button", { class: "pill", onclick: () => go("/create_bulletin") }, icon("bulletins"), t.h_bull),
+      el("button", { class: "pill", onclick: () => go("/messenger/new") }, icon("messages"), t.h_write)));
+    const on = news.online;
+    if (set().friends !== false && on.list.length) {
+      kids.push(el("div", { class: "h" }, el("span", {}, `${t.h_online}: ${on.n}`)),
+        el("div", { class: "strip" }, on.list.map(x => el("button", { class: "person on", onclick: () => go(x.path) }, el("span", { class: "pic" }, face(x.image, x.name, 56)), el("span", {}, x.name)))));
+    }
+    if (H.fresh.length) {
+      kids.push(el("div", { class: "h" }, el("span", {}, t.h_new), el("button", { onclick: () => go("/browse") }, t.h_all)),
+        el("div", { class: "strip" }, H.fresh.map(x => el("button", { class: "person", onclick: () => go("/profile/" + encodeURIComponent(x.username)) },
+          media(x.avatar_id, x.display_name || x.username, 56), el("span", {}, x.display_name || x.username)))));
+    }
+    kids.push(el("div", { class: "h" }, el("span", {}, H.friendsFeed ? t.h_feed : t.h_fresh),
+      el("button", { onclick: () => go(H.friendsFeed ? "/bulletins?view=friends" : "/bulletins") }, t.h_all)));
+    kids.push(el("div", { class: "card" }, H.feed.length ? H.feed.map(e => {
+      const who = e.display_name || e.username;
+      const path = e.kind === "blog" ? "/blog/" + e.id : e.kind === "forum" ? "/forum/topic/" + e.id : "/bulletin/" + e.id;
+      return el("button", { class: "post", onclick: () => go(path) },
+        el("span", { class: "m" }, media(e.avatar_id, who, 20), el("b", {}, who), ` · ${t.h_kind[e.kind] ?? e.kind} · ${ago(e.created_at)}`),
+        el("span", { class: "t" }, e.title || "…"), e.preview ? el("span", { class: "x" }, e.preview) : null);
+    }) : el("div", { class: "empty" }, t.h_empty)));
+    kids.push(el("button", { class: "help", onclick: () => go("/support") }, "💜 " + t.h_support));
+    homeBox.replaceChildren(...kids);
+  }
+  function homeView(here) {
+    const show = here && !!H;
+    document.documentElement.toggleAttribute("data-stm-home", show);
+    // bars() runs on every bit of news: redraw only when something we show changed, so scrolled strips stay put
+    const key = show ? JSON.stringify([H, news.online, lang(), set().friends]) : "";
+    if (show && key !== hKey) drawHome();
+    hKey = key;
+    // fresh data each time you come back home, at most every 30 s
+    if (here && !hBusy && Date.now() - hAt > 30000) homeLoad();
   }
 
   // the keyboard is up: the tabs step aside, there's no room for them
