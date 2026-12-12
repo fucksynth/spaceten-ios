@@ -22,6 +22,12 @@ def main():
     with open(os.path.join(ROOT, "docs", "icon.png"), "rb") as f:
         icon = "data:image/png;base64," + base64.b64encode(f.read()).decode()
     files = {name: read(ROOT, "web", name).replace("{SITE}", SITE).replace("{ICON}", icon) for name in man["scripts"]}
+    # theme.js comes from the desktop app as is. on old iphones ios.js writes the site's @scope css out into <style data-stm-flat>,
+    # and those need repainting like the site's own sheets
+    dress = 'document.querySelectorAll("link[rel=stylesheet]").forEach(dress);'
+    if dress not in files["theme.js"]:
+        sys.exit("theme.js changed, check the @scope patch in pack.py")
+    files["theme.js"] = files["theme.js"].replace(dress, 'document.querySelectorAll("link[rel=stylesheet],style[data-stm-flat]").forEach(dress);')
 
     # the market: the index plus the code of every plugin, so a fresh install has them all without asking github
     index = json.loads(read(DESK, "extras", "index.json"))

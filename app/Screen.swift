@@ -22,6 +22,10 @@ final class Main: UIViewController, WKScriptMessageHandler, WKNavigationDelegate
 
     override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
 
+    /// on someone's profile you can turn the phone sideways and see the whole thing, the way it looks on a computer
+    private var wide = false
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { wide ? .allButUpsideDown : .portrait }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = color(UserDefaults.standard.string(forKey: "bg") ?? "#f3f3f3")
@@ -45,8 +49,8 @@ final class Main: UIViewController, WKScriptMessageHandler, WKNavigationDelegate
         NSLayoutConstraint.activate([
             w.topAnchor.constraint(equalTo: g.topAnchor),
             w.bottomAnchor.constraint(equalTo: g.bottomAnchor),
-            w.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            w.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            w.leadingAnchor.constraint(equalTo: g.leadingAnchor),
+            w.trailingAnchor.constraint(equalTo: g.trailingAnchor),
         ])
         web = w
         scripts()
@@ -106,6 +110,13 @@ final class Main: UIViewController, WKScriptMessageHandler, WKNavigationDelegate
             said = true
             bootTimer?.invalidate()
             Bundles.shared.booted(v["v"] as? String ?? "")
+        case "at":
+            let w = (v["path"] as? String ?? "").hasPrefix("/profile/")
+            if w != wide {
+                wide = w
+                // leaving a profile sideways turns the screen back upright
+                setNeedsUpdateOfSupportedInterfaceOrientations()
+            }
         case "log":
             Log.add("page: " + (v["text"] as? String ?? ""))
         case "counts":

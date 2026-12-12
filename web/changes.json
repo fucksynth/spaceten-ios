@@ -1,4 +1,14 @@
 {
+  "1.0.2": {
+    "ru": [
+      "на iphone с ios 16 снова работают сообщения, вход по логину и паролю, поиск и друзья: сайт свёрстан под новый safari, приложение теперь переводит это для старого",
+      "профиль человека можно смотреть целиком: поверни телефон горизонтально (нужна программа 1.0.1)"
+    ],
+    "en": [
+      "messages, login with a password, search and friends work again on iphones with ios 16: the site is built for the newest safari, the app now translates that for older ones",
+      "see someone's whole profile: turn the phone sideways (needs app 1.0.1)"
+    ]
+  },
   "1.0.0": {
     "ru": [
       "первая версия для iphone",
