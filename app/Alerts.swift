@@ -145,8 +145,11 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
             let title = String((v["title"] as? String ?? "").filter { !$0.isNewline }.prefix(120)).trimmingCharacters(in: .whitespaces)
             return title.isEmpty ? what : "\(what): \(title)"
         }
-        switch kind {
-        case "friend.request": return tr("зовёт тебя в друзья", "wants to be friends")
+        if kind == "watch" {
+            let n = v["n"] as? Int ?? 1
+            return n > 1 ? tr("новых ответов в обсуждении: \(n)", "\(n) new replies in a thread you watch") : tr("новый ответ в обсуждении", "a new reply in a thread you watch")
+        }
+        switch kind { return tr("зовёт тебя в друзья", "wants to be friends")
         case "friend.accepted": return tr("теперь у тебя в друзьях", "accepted your friend request")
         case "relationship.request": return tr("предлагает отношения", "sent you a relationship request")
         case "relationship.accepted": return tr("теперь с тобой в отношениях", "accepted your relationship request")

@@ -1,4 +1,22 @@
 {
+  "1.3.0": {
+    "ru": [
+      "новый вид всего приложения: скруглённые иконки, спокойная шапка с названием раздела, внизу только значки и твоя аватарка",
+      "главная — лента с вкладками друзья / всё / блоги / форум, листается бесконечно; заявка в друзья — одной строкой, кнопка «+» для новой записи",
+      "свои экраны активности, профиля, переписок и поиска: всё крупно и под палец, профиль с оформлением — одной кнопкой «как на сайте»",
+      "следи за обсуждениями: колокольчик под записью — и приложение скажет, когда там ответили, даже в фоне",
+      "сохраняй записи закладкой — читаются даже без сети",
+      "черновики не пропадают: недописанный комментарий, запись или бюллетень вернутся сами"
+    ],
+    "en": [
+      "a new look for the whole app: rounded icons, a calm header with the section name, just icons and your avatar at the bottom",
+      "the home is a feed with friends / all / blogs / forum tabs that scrolls on and on; a friend request is one line, the «+» button makes a new post",
+      "our own activity, profile, chats and search screens: big and thumb-friendly, a styled profile is one tap away with «as on the site»",
+      "watch threads: tap the bell under a post and the app tells you about new replies, even in the background",
+      "save posts with the bookmark — they open without a connection",
+      "drafts don't get lost: an unfinished comment, post or bulletin comes back by itself"
+    ]
+  },
   "1.2.0": {
     "ru": [
       "записи блога, бюллетени и темы форума открываются в своём виде под телефон: крупный текст, картинки, комментарии ветками, реакции и ответ прямо снизу",

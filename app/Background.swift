@@ -181,7 +181,24 @@ enum Poll {
                     said += 1
                 }
             }
-            UserDefaults.standard.set(["chats": chats, "at": at] as [String: Any], forKey: "poll")
+            // threads you watch (the bell under a post): new replies since you last looked
+            let watch = await MainActor.run { (Settings.shared.all["watch"] as? [[String: Any]]) ?? [] }
+            var told = old["watch"] as? [String: Int] ?? [:]
+            var nextTold: [String: Int] = [:]
+            for w in watch.prefix(20) {
+                guard let id = w["id"] as? String, clean(id), let kind = w["kind"] as? String, ["blog", "bulletin", "forum"].contains(kind) else { continue }
+                let seen = w["n"] as? Int ?? 0
+                guard let e = try? await Api.get(s, "/entries/\(id)?kind=\(kind)") as? [String: Any] else { if let v = told[id] { nextTold[id] = v }; continue }
+                let n = e["comment_count"] as? Int ?? 0
+                let before = max(seen, told[id] ?? seen)
+                nextTold[id] = max(n, before)
+                if notes || !want.1 || n <= before { continue }
+                let path = kind == "blog" ? "/blog/" + id : kind == "forum" ? "/forum/topic/" + id : "/bulletin/" + id
+                await say(["t": "toast", "group": "activity", "tag": "w-" + id, "name": w["title"] as? String ?? "spaceten", "kind": "watch", "n": n - before, "path": path])
+                said += 1
+            }
+            told = nextTold
+            UserDefaults.standard.set(["chats": chats, "at": at, "watch": told] as [String: Any], forKey: "poll")
         } catch {
             Log.add("bg: the site didn't answer (\((error as NSError).code))")
         }
