@@ -19,6 +19,7 @@
       wrote1: "новое сообщение", wroteN: "написали тебе", and: "и", andmore: "и ещё", online: "в сети",
       me: "мой профиль", login: "войти", blog: "блог", bulletins: "бюллетени", forum: "форум", layouts: "лейауты", favs: "избранное",
       account: "настройки аккаунта", help: "помощь", support: "поддержать сайт", logout: "выйти",
+      site: "сайт", sitelinks: [["о сайте", "/about"], ["правила", "/rules"], ["условия", "/tos"], ["конфиденциальность", "/privacy"], ["безопасность", "/csae"], ["пригласить", "/invite"], ["пожаловаться", "/report_abuse"]],
       app: "программа", themes: "темы", plugins: "плагины", general: "общее", about: "о программе",
       on: "включено", inmarket: "в маркете", all: "все", dark: "тёмные", light: "светлые", mine: "мои",
       by: "от", own: "своя тема", own2: "8 цветов, видно сразу на сайте", newtheme: "новая тема", name: "название",
@@ -48,6 +49,7 @@
       wrote1: "new message", wroteN: "wrote to you", and: "and", andmore: "and", online: "online",
       me: "my profile", login: "log in", blog: "blog", bulletins: "bulletins", forum: "forum", layouts: "layouts", favs: "favorites",
       account: "account settings", help: "help", support: "support the site", logout: "log out",
+      site: "site", sitelinks: [["about", "/about"], ["rules", "/rules"], ["terms", "/tos"], ["privacy", "/privacy"], ["safety", "/csae"], ["invite", "/invite"], ["report", "/report_abuse"]],
       app: "app", themes: "themes", plugins: "plugins", general: "general", about: "about",
       on: "on", inmarket: "in the market", all: "all", dark: "dark", light: "light", mine: "mine",
       by: "by", own: "your own theme", own2: "8 colors, you see it on the site right away", newtheme: "new theme", name: "name",
@@ -275,6 +277,8 @@ html[data-stm-page] #stm-page{display:block}
 #stm-page .hit b{font-weight:bold}
 #stm-page .hit small{display:block;color:var(--stm-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stm-page .hit mark{background:color-mix(in srgb,var(--stm-accent) 35%,transparent);color:inherit}
+#stm-page .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:4px 24px 10px;color:var(--stm-muted);font-size:13px}
+#stm-page .foot button{padding:4px 0;color:var(--stm-muted)}
 #stm-page .msg{padding:6px 16px;color:var(--stm-muted);font-size:14px}
 `);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet, colors];
@@ -389,6 +393,8 @@ html[data-stm-page] #stm-page{display:block}
           row("help", t.help, null, null, () => go("/help")),
           row("support", t.support, null, null, () => go("/support")),
           me && row("logout", t.logout, null, null, () => { leave(() => { location.href = "/logout"; }); })),
+        // the site's footer is hidden on the phone, its links live here
+        el("div", { class: "foot" }, ...t.sitelinks.map(([k, p]) => el("button", { onclick: () => go(p) }, k))),
       ];
     },
 

@@ -1,4 +1,14 @@
 {
+  "1.1.0": {
+    "ru": [
+      "весь сайт подогнан под телефон: крупнее мелкий текст, удобные поля и кнопки, меню «вид» и теги — строкой сверху, главная в одну колонку, вкладки настроек листаются",
+      "ссылки из подвала сайта (правила, конфиденциальность, пожаловаться) теперь внизу «ещё»"
+    ],
+    "en": [
+      "the whole site fits a phone now: small text is bigger, fields and buttons are easy to hit, the «view» menus and tags sit in a row on top, home is one column, settings tabs scroll",
+      "the site's footer links (rules, privacy, report) are at the bottom of «more» now"
+    ]
+  },
   "1.0.2": {
     "ru": [
       "на iphone с ios 16 снова работают сообщения, вход по логину и паролю, поиск и друзья: сайт свёрстан под новый safari, приложение теперь переводит это для старого",
