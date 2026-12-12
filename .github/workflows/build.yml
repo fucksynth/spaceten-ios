@@ -29,11 +29,17 @@ jobs:
           xcodebuild -project spaceten.xcodeproj -target spaceten -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 60
           test -d build/Release-iphoneos/spaceten.app
+      # trollstore wants a signed binary, an ad-hoc one is enough. altstore and sidestore re-sign it anyway
+      - run: brew install ldid
       - name: ipa
         run: |
           mkdir -p out/Payload && cp -R build/Release-iphoneos/spaceten.app out/Payload/
-          cd out && zip -qry spaceten.ipa Payload
+          ldid -S out/Payload/spaceten.app/spaceten
+          ldid -h out/Payload/spaceten.app/spaceten | head -n 5
+          cd out && zip -qry spaceten.ipa Payload && cp spaceten.ipa spaceten.tipa
       - uses: actions/upload-artifact@v4
         with:
           name: spaceten-ipa
-          path: spaceten-ios/out/spaceten.ipa
+          path: |
+            spaceten-ios/out/spaceten.ipa
+            spaceten-ios/out/spaceten.tipa

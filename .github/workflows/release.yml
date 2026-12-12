@@ -33,10 +33,13 @@ jobs:
           xcodebuild -project spaceten.xcodeproj -target spaceten -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 60
           test -d build/Release-iphoneos/spaceten.app
+      # trollstore wants a signed binary, an ad-hoc one is enough. altstore and sidestore re-sign it anyway
+      - run: brew install ldid
       - name: ipa and the rest
         run: |
           mkdir -p out/Payload && cp -R build/Release-iphoneos/spaceten.app out/Payload/
-          (cd out && zip -qry spaceten.ipa Payload && rm -rf Payload)
+          ldid -S out/Payload/spaceten.app/spaceten
+          (cd out && zip -qry spaceten.ipa Payload && rm -rf Payload && cp spaceten.ipa spaceten.tipa)
           cp dist/web.json dist/web-bundle.json out/
           python3 tools/altstore.py "$TAG" out/spaceten.ipa > out/altstore.json
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
