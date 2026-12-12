@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "shell": 1,
   "scripts": [
     "ios.js",
@@ -8,6 +8,7 @@
     "tr.js",
     "theme.js",
     "mobile.js",
+    "entry.js",
     "phone.js"
   ]
 }

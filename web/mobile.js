@@ -876,6 +876,9 @@ html[data-stm-home] #stm-home{display:block}
     if (here && !hBusy && Date.now() - hAt > 30000) homeLoad();
   }
 
+  // the pieces other parts of the phone ui (our own pages for posts and topics) build with
+  window.__stmKit = { el, icon, face, media, go, w, lang, many, ago, api, set };
+
   // the site moves between pages without reloading: watch the address ourselves too
   let lastPath = location.pathname;
   const moved = () => { if (location.pathname !== lastPath) { lastPath = location.pathname; bars(); } };

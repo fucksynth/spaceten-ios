@@ -1,4 +1,14 @@
 {
+  "1.2.0": {
+    "ru": [
+      "записи блога, бюллетени и темы форума открываются в своём виде под телефон: крупный текст, картинки, комментарии ветками, реакции и ответ прямо снизу",
+      "кнопка «как на сайте» показывает обычную страницу, записи со своим оформлением открываются как на сайте сами"
+    ],
+    "en": [
+      "blog posts, bulletins and forum topics open in their own phone view: big text, pictures, threaded comments, reactions and a reply box right at the bottom",
+      "the «as on the site» button shows the usual page, posts with their own styling open as on the site by themselves"
+    ]
+  },
   "1.1.1": {
     "ru": [
       "главная больше не остаётся поверх других страниц после перехода по вкладкам"
