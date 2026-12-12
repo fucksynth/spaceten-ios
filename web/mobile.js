@@ -50,7 +50,7 @@
       h_empty: "друзья пока ничего не писали", h_support: "помогите оплатить работу сайта", h_fail: "не получилось, попробуй ещё раз",
       k_watch: "слежу за обсуждениями", k_watch2: "нажми колокольчик в записи или теме — новые ответы будут видны здесь, а приложение напомнит о них уведомлением", k_none: "пока ни за чем не следишь", k_new: ["новый ответ", "новых ответа", "новых ответов"], k_rep: ["ответ", "ответа", "ответов"],
       k_saved: "сохранённое", k_saved2: "записи, которые читаются даже без сети. сохранить — закладка под записью", k_none2: "пока ничего не сохранено",
-      s_online: "в сети", s_new: "новые", s_all: "все", p_phone: "профили под телефон", p_phone2: "выключи — профили всегда будут открываться как на сайте, со своим оформлением",
+      k_blog: "блог", s_online: "в сети", s_new: "новые", s_all: "все", p_phone: "профили под телефон", p_phone2: "выключи — профили всегда будут открываться как на сайте, со своим оформлением",
       search_t: "поиск", me_t: "ты", f_friends: "друзья", f_all: "всё", f_blog: "блоги", f_forum: "форум", f_wait: "загружаю…",
       f_nofriends: "друзья пока ничего не писали", f_seeall: "смотреть всё", f_fail: "не загрузилось, потяни ещё раз",
       c_title: "создать", c_blog: "запись в блог", c_blog2: "длинный текст, остаётся навсегда", c_bull: "бюллетень", c_bull2: "видят друзья, исчезнет через 10 дней",
@@ -98,7 +98,7 @@
       h_empty: "your friends haven't posted yet", h_support: "help pay for the site", h_fail: "didn't work, try again",
       k_watch: "threads i watch", k_watch2: "tap the bell under a post or topic — new replies show up here, and the app tells you with a notification", k_none: "not watching anything yet", k_new: ["new reply", "new replies", "new replies"], k_rep: ["reply", "replies", "replies"],
       k_saved: "saved", k_saved2: "posts you can read without a connection. save one with the bookmark under it", k_none2: "nothing saved yet",
-      s_online: "online", s_new: "new", s_all: "everyone", p_phone: "phone-friendly profiles", p_phone2: "turn off to always open profiles as on the site, with their own look",
+      k_blog: "blog", s_online: "online", s_new: "new", s_all: "everyone", p_phone: "phone-friendly profiles", p_phone2: "turn off to always open profiles as on the site, with their own look",
       search_t: "search", me_t: "you", f_friends: "friends", f_all: "all", f_blog: "blogs", f_forum: "forum", f_wait: "loading…",
       f_nofriends: "your friends haven't posted yet", f_seeall: "see everything", f_fail: "didn't load, try again",
       c_title: "create", c_blog: "blog post", c_blog2: "long text, stays forever", c_bull: "bulletin", c_bull2: "friends see it, gone in 10 days",
@@ -397,7 +397,11 @@ html[data-stm-page] #stm-home,html[data-stm-page] .stm-fab{display:none!importan
 :is(#stm-home,#stm-scr) .stm-feed .post .r{flex:1;min-width:0}
 :is(#stm-home,#stm-scr) .stm-feed .post .h{display:flex;align-items:center;gap:5px;font-size:15px;min-width:0}
 :is(#stm-home,#stm-scr) .stm-feed .post .h b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
-:is(#stm-home,#stm-scr) .stm-feed .post .h span{color:var(--stm-muted);font-size:14px;white-space:nowrap}
+:is(#stm-home,#stm-scr) .stm-feed .post .h span{color:var(--stm-muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+:is(#stm-home,#stm-scr) .stm-feed .post .h b{flex:none}
+#stm-page .val{display:flex;align-items:center;gap:6px;color:var(--stm-muted);font-size:15px;flex:none}
+#stm-page .val .stm-i{width:18px;height:18px}
+#stm-page .val .new{color:#fff}
 :is(#stm-home,#stm-scr) .stm-feed .post .k{display:block;font-size:12.5px;color:var(--stm-muted);margin-top:1px}
 :is(#stm-home,#stm-scr) .stm-feed .post .ti{display:block;font-weight:700;font-size:15.5px;margin-top:5px;overflow-wrap:anywhere}
 :is(#stm-home,#stm-scr) .stm-feed .post .tx{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;color:color-mix(in srgb,var(--stm-text) 86%,var(--stm-bg));overflow-wrap:anywhere}
@@ -423,6 +427,29 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
 .stm-sheet .ic{width:44px;height:44px;border-radius:14px;background:var(--stm-raised);display:grid;place-items:center;flex:none}
 @keyframes stm-up{from{transform:translateY(100%)}}
 @keyframes stm-fade{from{opacity:0}}
+@keyframes stm-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes stm-grow{from{transform:scaleX(.2);opacity:0}}
+@keyframes stm-beat{40%{transform:scale(1.28)}}
+@keyframes stm-pop{from{transform:scale(.6);opacity:0}}
+/* motion: a screen slides in when you go somewhere, things you press give a little, pictures fade in */
+html[data-stm-go] :is(#stm-home,#stm-entry,#stm-scr,#stm-page){animation:stm-in .26s cubic-bezier(.2,.8,.2,1)}
+html[data-stm-go]:not([data-stm-home]):not([data-stm-entry]):not([data-stm-scr]):not([data-stm-page]) #root{animation:stm-in .26s cubic-bezier(.2,.8,.2,1)}
+:is(#stm-home,#stm-entry,#stm-scr,#stm-page,#stm-tabs,#stm-top,.stm-sheet) button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s,color .18s,opacity .18s,box-shadow .18s}
+:is(.stm-btn,.stm-fab,#stm-tabs button,#stm-top .ib,.chips button,.stm-seg button,#stm-entry .acts button,#stm-entry .c .row>button,#stm-scr .newc,#stm-scr .tabs button,.say .go):active{transform:scale(.92)}
+:is(#stm-home .stm-feed .post,#stm-scr .stm-feed .post,#stm-page .row,#stm-page .hit,#stm-scr .ch,#stm-scr .n,#stm-scr .grid button,#stm-scr .ons button,#stm-home .online button,.stm-sheet button):active{background-color:color-mix(in srgb,var(--stm-text) 6%,transparent)}
+.stm-seg button[aria-current=true]::after,#stm-scr .tabs button[aria-current=true]::after{animation:stm-grow .28s cubic-bezier(.2,.8,.2,1)}
+#stm-tabs .dot:not([hidden]){animation:stm-pop .25s cubic-bezier(.3,1.5,.5,1)}
+#stm-tabs button[aria-current=true] .stm-i{animation:stm-beat .3s ease}
+.stm-fab{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
+html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacity:0}
+:is(#stm-home,#stm-entry,#stm-scr,#stm-page) img{transition:opacity .3s ease}
+:is(#stm-home,#stm-entry,#stm-scr,#stm-page) img:not([data-ld]){opacity:0}
+.stm-sheet.out .dim{opacity:0;transition:opacity .18s}
+.stm-sheet.out .box{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1)}
+.stm-sheet .box button{animation:stm-in .3s cubic-bezier(.2,.8,.2,1) backwards}
+.stm-sheet .box button:nth-of-type(2){animation-delay:.03s}.stm-sheet .box button:nth-of-type(3){animation-delay:.06s}.stm-sheet .box button:nth-of-type(4){animation-delay:.09s}
+#stm-top .ttl{transition:opacity .15s}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 #stm-page .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:4px 24px 10px;color:var(--stm-muted);font-size:13px}
 #stm-page .foot button{padding:4px 0;color:var(--stm-muted)}
 #stm-page .msg{padding:6px 16px;color:var(--stm-muted);font-size:14px}
@@ -525,6 +552,7 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
   }
 
   const sw = (on, f) => el("button", { class: "sw", role: "switch", "aria-checked": String(!!on), onclick: e => { const v = e.currentTarget.getAttribute("aria-checked") !== "true"; e.currentTarget.setAttribute("aria-checked", String(v)); f(v); } });
+  const val = v => el("span", { class: "val" }, v, icon("right"));
   const row = (k, title, sub_, after, click) => el(click ? "button" : "div", { class: "row", onclick: click }, k && icon(k), el("div", { class: "s" }, title, sub_ && el("small", {}, sub_)), after ?? (click && icon("right")));
   // the header's back arrow does this now; the row stays for old layouts that look for it
   const backRow = to => el("button", { class: "row brow", style: "border-top:0;min-height:40px", onclick: () => sub(to) }, icon("back"), el("div", { class: "s" }, w().back));
@@ -556,14 +584,14 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
           row("friends", t.me_friends, null, null, () => go(nick ? "/friends/" + encodeURIComponent(nick) : "/friends")),
           row("layouts", t.layouts, null, null, () => go("/layouts/mine")),
           row("favs", t.favs, null, null, () => go("/favs")),
-          window.__stmKeep && row("bell", t.k_watch, (n => n ? `${n} ${many(n, t.k_new)}` : `${window.__stmKeep.list().length}`)(window.__stmKeep.fresh()), null, () => sub("watched")),
-          window.__stmKeep && row("save", t.k_saved, `${window.__stmKeep.savedList().length}`, null, () => sub("saved"))),
+          window.__stmKeep && row("bell", t.k_watch, null, val((n => n ? el("span", { class: "new" }, "+" + n) : String(window.__stmKeep.list().length || ""))(window.__stmKeep.fresh())), () => sub("watched")),
+          window.__stmKeep && row("save", t.k_saved, null, val(String(window.__stmKeep.savedList().length || "")), () => sub("saved"))),
         el("div", { class: "grp" },
-          row("brush", t.themes, loc(current().name), null, () => sub("themes")),
-          row("plug", t.plugins, `${on} ${t.on} · ${all} ${t.inmarket}`, null, () => sub("plugins")),
-          row("gear", t.general, `${t.lang}, ${t.notif}, ${t.friends}`, null, () => sub("general")),
+          row("brush", t.themes, null, val(loc(current().name)), () => sub("themes")),
+          row("plug", t.plugins, null, val(on ? String(on) : ""), () => sub("plugins")),
+          row("gear", t.general, null, null, () => sub("general")),
           me && row("account", t.me_account, null, null, () => go("/settings")),
-          row("info", t.about, `${S.shell} · ${t.bundle} ${S.bundle?.version ?? ""}`, null, () => sub("about"))),
+          row("info", t.about, null, val(S.bundle?.version ?? ""), () => sub("about"))),
         el("div", { class: "grp" },
           row("help", t.help, null, null, () => go("/help")),
           row("support", t.support, null, null, () => go("/support")),
@@ -1026,14 +1054,13 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
   // one post in a feed: face on the left, the rest on the right
   const postRow = e => {
     const t = w(), who = e.display_name || e.username, prof = "/profile/" + encodeURIComponent(e.username);
-    const where = e.kind === "forum" ? `${t.f_forum} · ${e.category_name || ""}` : e.kind === "blog" ? t.c_blog : t.c_bull;
+    const where = e.kind === "forum" ? (e.category_name || t.f_forum) : e.kind === "blog" ? t.k_blog : t.c_bull;
     const pic = (e.media ?? []).find(id => /^[0-9a-f-]{36}$/i.test(id));
     const mine = e.my_marks?.includes("like");
     return el("button", { class: "post", onclick: () => go(pathOf(e)) },
       el("span", { class: "l", onclick: ev => { ev.stopPropagation(); go(prof); } }, media(e.avatar_id, who, 40)),
       el("span", { class: "r" },
-        el("span", { class: "h" }, el("b", {}, who), el("span", {}, "· " + ago(e.created_at))),
-        el("span", { class: "k" }, where.replace(/ · $/, "")),
+        el("span", { class: "h" }, el("b", {}, who), el("span", {}, `· ${where.replace(/ · $/, "")} · ${ago(e.created_at)}`)),
         e.title ? el("span", { class: "ti" }, e.title) : null,
         (tx => tx ? el("span", { class: "tx" }, tx) : null)((e.preview || "").startsWith(e.title || "\u0000") ? e.preview.slice(e.title.length).replace(/^[\s.…]+/, "") : e.preview),
         pic ? el("img", { class: "pic", src: "/api/v1/media/" + pic, alt: "", loading: "lazy" }) : null,
@@ -1099,14 +1126,41 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
   function create() {
     const t = w();
     const box = el("div", { class: "stm-sheet" });
-    const close = () => box.remove();
-    const item = (k, b, s_, to) => el("button", { onclick: () => { close(); go(to); } }, el("span", { class: "ic" }, icon(k)), el("span", {}, el("b", {}, b), el("small", {}, s_)));
+    const close = () => { box.classList.add("out"); setTimeout(() => box.remove(), 200); };
+    const item = (k, b, s_, to) => el("button", { onclick: () => { close(); go(to); } }, el("span", { class: "ic" }, icon(k)), el("span", {}, el("b", {}, b)));
     box.append(el("div", { class: "dim", onclick: close }), el("div", { class: "box" }, el("div", { class: "grab" }), el("div", { class: "ttl" }, t.c_title),
       item("blog", t.c_blog, t.c_blog2, "/create_blog"), item("bulletins", t.c_bull, t.c_bull2, "/create_bulletin"),
       item("forum", t.c_topic, t.c_topic2, "/forum/new_topic"), item("messages", t.c_msg, t.c_msg2, "/messenger/new")));
     document.body.append(box);
   }
 
+  // a new screen: let it slide in once
+  let goT = 0, goKey = "";
+  const went = () => {
+    const k = location.pathname + "|" + (page ?? "");
+    if (k === goKey) return;
+    goKey = k;
+    const h = document.documentElement;
+    h.removeAttribute("data-stm-go");
+    void h.offsetWidth;
+    h.setAttribute("data-stm-go", "");
+    clearTimeout(goT);
+    goT = setTimeout(() => h.removeAttribute("data-stm-go"), 400);
+  };
+  setInterval(went, 120);
+  addEventListener("load", e => { if (e.target?.tagName === "IMG") e.target.setAttribute("data-ld", ""); }, true);
+  addEventListener("error", e => { if (e.target?.tagName === "IMG") e.target.setAttribute("data-ld", ""); }, true);
+  // pictures already in the cache may finish before we look
+  setInterval(() => { for (const i of document.querySelectorAll(":is(#stm-home,#stm-entry,#stm-scr,#stm-page) img:not([data-ld])")) if (i.complete) i.setAttribute("data-ld", ""); }, 250);
+  let lastY = 0, scrT = 0;
+  addEventListener("scroll", () => {
+    const y = scrollY, h = document.documentElement;
+    if (y > lastY + 6 && y > 120) h.setAttribute("data-stm-scrolling", "");
+    else if (y < lastY - 6) h.removeAttribute("data-stm-scrolling");
+    lastY = y;
+    clearTimeout(scrT);
+    scrT = setTimeout(() => h.removeAttribute("data-stm-scrolling"), 900);
+  }, { passive: true });
   addEventListener("stm:keep", () => { bars(); if (page === "more" || page === "watched" || page === "saved") render(); });
   // the pieces other parts of the phone ui (our own pages for posts and topics) build with
   window.__stmKit = { el, icon, face, media, go, w, lang, many, ago, api, set, save, postRow, create, me: () => H, online: () => news.online, search: () => open("search") };

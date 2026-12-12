@@ -21,6 +21,7 @@
       f_movies: "фильмы", f_television: "сериалы", f_books: "книги", f_heroes: "герои", f_identity: "кто я",
       empty_about: "человек пока ничего о себе не написал", empty_posts: "записей пока нет", empty_friends: "друзей пока нет", empty_wall: "на стене пока пусто",
       private: "профиль закрыт — видят только друзья", sure: "точно убрать из друзей?", wallsite: "написать на стене — как на сайте",
+      accepted: "принято", faved: "в избранном", unfaved: "убрано из избранного",
       c_find: "поиск по перепискам", c_new: "новая переписка", c_none: "переписок пока нет", c_none2: "найди человека и нажми «написать»", c_photo: "фото", c_you: "ты: ", c_online: "в сети",
       friendsN: ["друг", "друга", "друзей"], viewsN: ["просмотр", "просмотра", "просмотров"], days: ["день", "дня", "дней"], mon: ["месяц", "месяца", "месяцев"], yr: ["год", "года", "лет"],
     },
@@ -40,6 +41,7 @@
       f_movies: "movies", f_television: "tv", f_books: "books", f_heroes: "heroes", f_identity: "identity",
       empty_about: "nothing here yet", empty_posts: "no posts yet", empty_friends: "no friends yet", empty_wall: "the wall is empty",
       private: "private profile — friends only", sure: "remove from friends?", wallsite: "write on the wall — as on the site",
+      accepted: "accepted", faved: "added to favorites", unfaved: "removed from favorites",
       c_find: "search chats", c_new: "new chat", c_none: "no chats yet", c_none2: "find someone and tap «message»", c_photo: "photo", c_you: "you: ", c_online: "online",
       friendsN: ["friend", "friends", "friends"], viewsN: ["view", "views", "views"], days: ["day", "days", "days"], mon: ["month", "months", "months"], yr: ["year", "years", "years"],
     },
@@ -61,7 +63,9 @@ html[data-stm-scr] #stm-scr{display:block}
 #stm-scr .n{display:flex;align-items:flex-start;gap:12px;width:100%;padding:10px 16px}
 #stm-scr .n.new{background:color-mix(in srgb,var(--stm-accent) 9%,transparent)}
 #stm-scr .n .pic{position:relative;flex:none}
-#stm-scr .n .badge{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--stm-bg);color:#fff}
+#stm-scr .n .badge{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--stm-bg);color:var(--stm-bg)}
+#stm-scr .n .badge[style*="#f0506e"]{color:#fff}
+#stm-scr .n,#stm-scr .ch,#stm-scr .wc,#stm-scr .grid button{animation:stm-fade .25s ease}
 #stm-scr .n .badge .stm-i{width:11px;height:11px;stroke-width:2.6}
 #stm-scr .n .s{flex:1;min-width:0;padding-top:2px;line-height:1.35}
 #stm-scr .n .s b{font-weight:700}
@@ -157,7 +161,7 @@ html[data-stm-scr] #stm-scr{display:block}
   };
 
   // ---------- activity ----------
-  const KINDCOLOR = { reply: "#3b78e7", like: "#f0506e", friend: "#3ec46d", other: "#8e6cf0" };
+  const KINDCOLOR = { reply: "var(--stm-text)", like: "#f0506e", friend: "var(--stm-text)", other: "var(--stm-text)" };
   const sort = it => {
     const k = it.kind || "";
     if (/^(friend|relationship)\./.test(k) || it.category !== "activity") return "friend";
@@ -235,7 +239,7 @@ html[data-stm-scr] #stm-scr{display:block}
           ev.stopPropagation();
           const b = ev.currentTarget;
           b.style.opacity = ".5";
-          try { await send("/me/friends/" + encodeURIComponent(it.actor_id), "PUT"); me.req = me.req.filter(r => r.id !== it.actor_id); b.textContent = "✓"; }
+          try { await send("/me/friends/" + encodeURIComponent(it.actor_id), "PUT"); me.req = me.req.filter(r => r.id !== it.actor_id); b.textContent = x.accepted; }
           catch { b.style.opacity = ""; alert(x.fail); }
         } }, x.accept) : null));
     }
@@ -305,7 +309,7 @@ html[data-stm-scr] #stm-scr{display:block}
     const fr = p.friendship;
     const main = c.mine ? K.el("button", { class: "stm-btn o", onclick: () => K.go("/edit_profile") }, K.lang() === "ru" ? "изменить профиль" : "edit profile")
       : K.el("button", { class: "stm-btn" + (fr === "accepted" || fr === "outgoing" ? " o" : " b"), onclick: ev => friendAct(ev.currentTarget) },
-        fr === "accepted" ? "✓ " + x.isfriend : fr === "outgoing" ? x.sent : fr === "incoming" ? x.acceptf : x.add);
+        fr === "accepted" ? x.isfriend : fr === "outgoing" ? x.sent : fr === "incoming" ? x.acceptf : x.add);
     const kids = [
       K.el("div", { class: "pf" },
         K.el("div", { class: "top" },
@@ -319,7 +323,7 @@ html[data-stm-scr] #stm-scr{display:block}
           !c.mine && K.el("button", { class: "stm-btn o", onclick: ev => write(ev.currentTarget) }, x.write),
           !c.mine && K.el("button", { class: "stm-btn o dots", "aria-label": "…", onclick: () => { c.menu = !c.menu; drawProf(); } }, K.icon("more")))),
       c.menu ? K.el("div", { class: "menu" },
-        K.el("button", { onclick: async () => { try { await send("/me/favorites/" + p.id, p.favorite ? "DELETE" : "PUT"); p.favorite = !p.favorite; toast("✓"); } catch {} c.menu = false; drawProf(); } }, p.favorite ? x.unfav : x.fav),
+        K.el("button", { onclick: async () => { try { await send("/me/favorites/" + p.id, p.favorite ? "DELETE" : "PUT"); p.favorite = !p.favorite; toast(p.favorite ? x.faved : x.unfaved); } catch {} c.menu = false; drawProf(); } }, p.favorite ? x.unfav : x.fav),
         K.el("button", { onclick: () => giveBack() }, x.site),
         fr === "accepted" ? K.el("button", { class: "red", onclick: ev => { c.menu = false; friendAct(ev.currentTarget); } }, x.unfriend) : null) : null,
       styled(p) ? K.el("button", { class: "own", onclick: () => giveBack() }, K.icon("layouts"), x.own, K.el("b", {}, x.ownopen)) : null,
@@ -401,10 +405,10 @@ html[data-stm-scr] #stm-scr{display:block}
     else if (!c.list.length) kids.push(K.el("div", { class: "empty" }, x.c_none, K.el("br"), K.el("span", { style: "font-size:13px" }, x.c_none2)));
     else for (const ch of c.list) {
       const who = ch.display_name || ch.username, l = ch.last;
-      const text = l ? (l.sender_id === me?.id ? x.c_you : "") + ((l.body || "").replace(/\s+/g, " ").trim() || (l.media?.length ? "📷 " + x.c_photo : "…")) : "";
+      const text = l ? (l.sender_id === me?.id ? x.c_you : "") + ((l.body || "").replace(/\s+/g, " ").trim() || (l.media?.length ? x.c_photo : "…")) : "";
       kids.push(K.el("button", { class: "ch" + (ch.unread ? " un" : ""), onclick: () => K.go("/messenger/" + ch.id) },
         K.el("span", { class: "pic" }, ava(ch.avatar_id, who, 52)),
-        K.el("span", { class: "s" }, K.el("b", {}, (ch.pinned ? "📌 " : "") + who), K.el("small", {}, text || "\u00a0")),
+        K.el("span", { class: "s" }, K.el("b", {}, who), K.el("small", {}, text || "\u00a0")),
         K.el("span", { class: "r" }, l ? K.ago(l.created_at) : "", ch.unread ? K.el("span", { class: "cnt" + (ch.muted ? " mute" : "") }, String(ch.unread)) : null)));
     }
     kids.push(K.el("button", { class: "newc", "aria-label": x.c_new, onclick: () => K.go("/messenger/new") }, K.icon("edit")));

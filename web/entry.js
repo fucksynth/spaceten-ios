@@ -13,7 +13,7 @@
       write: "написать комментарий…", writef: "написать ответ…", send: "отправить", cancel: "отмена", closed: "тема закрыта",
       off: "комментарии выключены", fail: "не получилось отправить", pinned: "закреплено", edited: "изменено",
       authorblog: "блог автора", allbull: "все бюллетени", cat: "раздел", login: "войди, чтобы писать", pics: "с картинками — как на сайте",
-      answers: "ответы", follow: "подписаться", following: "ты подписан", watch: "следить", watching: "слежу", saved: "сохранено", save: "сохранить", copied: "ссылка скопирована", offline: "нет сети — показываю сохранённую копию", draft: "черновик сохранён",
+      unwatch: "больше не слежу", unsave: "убрано из сохранённого", answers: "ответы", follow: "подписаться", following: "ты подписан", watch: "следить", watching: "слежу", saved: "сохранено", save: "сохранить", copied: "ссылка скопирована", offline: "нет сети — показываю сохранённую копию", draft: "черновик сохранён",
     },
     en: {
       site: "as on the site", blog: "blog", bulletin: "bulletin", forum: "forum", gone: "disappears in", d: "d", h: "h",
@@ -22,7 +22,7 @@
       write: "write a comment…", writef: "write a reply…", send: "send", cancel: "cancel", closed: "topic closed",
       off: "comments are off", fail: "couldn't send", pinned: "pinned", edited: "edited",
       authorblog: "author's blog", allbull: "all bulletins", cat: "section", login: "log in to write", pics: "with pictures — as on the site",
-      answers: "replies", follow: "follow", following: "following", watch: "watch", watching: "watching", saved: "saved", save: "save", copied: "link copied", offline: "offline — showing the saved copy", draft: "draft saved",
+      unwatch: "not watching anymore", unsave: "removed from saved", answers: "replies", follow: "follow", following: "following", watch: "watch", watching: "watching", saved: "saved", save: "save", copied: "link copied", offline: "offline — showing the saved copy", draft: "draft saved",
     },
   };
   const REACT = ["❤️", "👍", "😂", "😮", "😢", "🔥", "👎", "💯"];
@@ -55,6 +55,8 @@ html[data-stm-page] #stm-entry{display:none!important}
 #stm-entry .acts button.like.on{color:#f0506e}
 #stm-entry .acts button.on .stm-i{fill:currentColor;fill-opacity:.18}
 #stm-entry .acts button.like.on .stm-i{fill-opacity:1}
+#stm-entry .acts button.pop .stm-i{animation:stm-beat .35s ease}
+#stm-entry .c,#stm-entry .moreb{animation:stm-fade .25s ease}
 #stm-entry .acts button:active{background:var(--stm-raised)}
 #stm-entry .gt{padding:16px 16px 4px;font-weight:700;font-size:15px}
 #stm-entry .gt span{color:var(--stm-muted);font-weight:400}
@@ -187,7 +189,9 @@ html[data-stm-page] #stm-entry{display:none!important}
     const e = cur.e, on = e.my_marks?.includes("like");
     e.my_marks = on ? (e.my_marks ?? []).filter(x => x !== "like") : [...(e.my_marks ?? []), "like"];
     e.likes = Math.max(0, (e.likes ?? 0) + (on ? -1 : 1));
+    cur.pop = !on;
     drawActs();
+    cur.pop = false;
     try { await send(`/entries/${e.id}/marks/like`, on ? "DELETE" : "PUT"); }
     catch { e.my_marks = on ? [...e.my_marks, "like"] : e.my_marks.filter(x => x !== "like"); e.likes += on ? 1 : -1; drawActs(); }
   }
@@ -215,9 +219,9 @@ html[data-stm-page] #stm-entry{display:none!important}
     const on = e.my_marks?.includes("like"), w_ = kp?.watching(e.id), sv = kp?.saved(e.id);
     cur.acts.replaceChildren(
       K.el("button", { onclick: () => { cur.reply = null; drawForm(true); } }, K.icon("reply"), String(e.comment_count ?? 0)),
-      K.el("button", { class: "like" + (on ? " on" : ""), onclick: ev => like(ev.currentTarget) }, K.icon("activity"), String(e.likes ?? 0)),
-      kp && K.el("button", { class: w_ ? "on" : "", "aria-label": x.watch, onclick: () => { kp.watch(e, !w_); toast(!w_ ? x.watching : "✓"); drawActs(); } }, K.icon("bell"), w_ ? x.watching : ""),
-      kp && K.el("button", { class: sv ? "on" : "", "aria-label": x.save, onclick: () => { kp.save(e, cur.threads, !sv); toast(!sv ? x.saved : "✓"); drawActs(); } }, K.icon("save")),
+      K.el("button", { class: "like" + (on ? " on" : "") + (cur.pop ? " pop" : ""), onclick: ev => like(ev.currentTarget) }, K.icon("activity"), String(e.likes ?? 0)),
+      kp && K.el("button", { class: w_ ? "on" : "", "aria-label": x.watch, onclick: () => { kp.watch(e, !w_); toast(!w_ ? x.watching : x.unwatch); drawActs(); } }, K.icon("bell"), w_ ? x.watching : ""),
+      kp && K.el("button", { class: sv ? "on" : "", "aria-label": x.save, onclick: () => { kp.save(e, cur.threads, !sv); toast(!sv ? x.saved : x.unsave); drawActs(); } }, K.icon("save")),
       K.el("button", { "aria-label": "share", onclick: () => share() }, K.icon("share")),
       K.el("button", { "aria-label": x.site, onclick: () => giveBack() }, K.icon("layouts")));
   }
@@ -242,7 +246,7 @@ html[data-stm-page] #stm-entry{display:none!important}
       K.el("div", { class: "body" }, text(e.body)),
       pics(e.media),
       cur.acts,
-      K.el("div", { class: "gt" }, x.answers, " ", K.el("span", {}, "· " + (e.comment_count ?? 0))),
+      K.el("div", { class: "gt" }, x.answers, e.comment_count ? K.el("span", {}, " · " + e.comment_count) : null),
       cur.list, cur.form].filter(Boolean));
     drawBy();
     drawActs();
@@ -257,7 +261,7 @@ html[data-stm-page] #stm-entry{display:none!important}
       K.el("button", { class: "l", onclick: () => K.go(prof) }, K.media(c.avatar_id, who, sub ? 28 : 36)),
       K.el("div", { class: "s" },
         K.el("div", { class: "who" }, K.el("b", { onclick: () => K.go(prof) }, who),
-          K.el("span", {}, K.ago(c.created_at)), c.pinned ? K.el("span", {}, "📌") : null, c.edited_at ? K.el("span", {}, "· " + x.edited) : null),
+          K.el("span", {}, K.ago(c.created_at)), c.pinned ? K.el("span", {}, "· " + x.pinned) : null, c.edited_at ? K.el("span", {}, "· " + x.edited) : null),
         c.reply_to_name && sub ? K.el("div", { class: "who" }, K.el("span", {}, `${x.to} ${c.reply_to_name}`)) : null,
         c.body ? K.el("div", { class: "txt" }, text(c.body)) : null,
         pics(c.media),

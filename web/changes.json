@@ -1,20 +1,22 @@
 {
-  "1.3.1": {
+  "1.3.2": {
     "ru": [
-      "новый вид всего приложения: скруглённые иконки, спокойная шапка с названием раздела, внизу только значки и твоя аватарка",
-      "главная — лента с вкладками друзья / всё / блоги / форум, листается бесконечно; заявка в друзья — одной строкой, кнопка «+» для новой записи",
-      "свои экраны активности, профиля, переписок и поиска: всё крупно и под палец, профиль с оформлением — одной кнопкой «как на сайте»",
-      "следи за обсуждениями: колокольчик под записью — и приложение скажет, когда там ответили, даже в фоне",
-      "сохраняй записи закладкой — читаются даже без сети",
-      "черновики не пропадают: недописанный комментарий, запись или бюллетень вернутся сами"
+      "новый вид: другие иконки, внизу только значки и твоя аватарка, сверху — название раздела",
+      "главная теперь лента: друзья, всё, блоги, форум. «+» — написать что-нибудь",
+      "свои экраны для активности, профилей, переписок и поиска. профиль со своим оформлением открывается как на сайте одной кнопкой",
+      "колокольчик под записью — приложение скажет, когда там ответят",
+      "закладка под записью — запись откроется и без интернета",
+      "недописанный текст не теряется",
+      "экраны и кнопки двигаются плавнее"
     ],
     "en": [
-      "a new look for the whole app: rounded icons, a calm header with the section name, just icons and your avatar at the bottom",
-      "the home is a feed with friends / all / blogs / forum tabs that scrolls on and on; a friend request is one line, the «+» button makes a new post",
-      "our own activity, profile, chats and search screens: big and thumb-friendly, a styled profile is one tap away with «as on the site»",
-      "watch threads: tap the bell under a post and the app tells you about new replies, even in the background",
-      "save posts with the bookmark — they open without a connection",
-      "drafts don't get lost: an unfinished comment, post or bulletin comes back by itself"
+      "new look: different icons, just icons and your avatar at the bottom, the section name on top",
+      "the home is a feed now: friends, all, blogs, forum. «+» to post something",
+      "own screens for activity, profiles, chats and search. a profile with its own look opens as on the site in one tap",
+      "the bell under a post — the app tells you when someone replies",
+      "the bookmark under a post — it opens without internet too",
+      "unfinished text doesn't get lost",
+      "screens and buttons move more smoothly"
     ]
   },
   "1.2.0": {
