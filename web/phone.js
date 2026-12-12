@@ -7,7 +7,7 @@
   const css = `
 #root .container>footer,#root footer:has(.footer-links){display:none!important}
 #root main{box-sizing:border-box;max-width:100%}
-#root main.main-content,#root main.layouts-shell,#root main.legacy-settings{padding:12px 12px 24px!important;margin:0!important;width:auto!important}
+#root main.main-content,#root main.layouts-shell,#root main.legacy-settings{padding:14px 14px 28px!important;margin:0!important;width:auto!important}
 #root img,#root video,#root iframe{max-width:100%}
 #root table{max-width:100%}
 #root :is(h1,h2){line-height:1.2;overflow-wrap:anywhere}

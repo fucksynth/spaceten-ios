@@ -246,10 +246,11 @@ html[data-stm-page] #root{display:none!important}
 .stm-ava{display:inline-grid;place-items:center;flex:none;object-fit:cover;background:var(--stm-raised);color:var(--stm-muted);font-weight:bold}
 #stm-top{position:fixed;left:0;right:0;top:0;z-index:2147483000;background:color-mix(in srgb,var(--stm-bg) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--stm-line) 70%,transparent)}
 #stm-top .bar{display:flex;align-items:center;gap:2px;height:52px;padding:0 6px 0 4px;position:relative}
+#stm-top .back:not([hidden])+.ttl{padding-left:4px}
 #stm-top .ib{width:40px;height:40px;display:grid;place-items:center;color:var(--stm-text);border-radius:50%}
 #stm-top .ib.m{color:var(--stm-muted)}
 #stm-top .ib[hidden]{display:none}
-#stm-top .ttl{flex:1;min-width:0;padding:0 8px;font-size:20px;font-weight:800;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-top .ttl{flex:1;min-width:0;padding:0 8px 0 12px;font-size:20px;font-weight:800;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-top .ttl .logo{font-weight:900;letter-spacing:-.6px}
 #stm-top .ttl .logo i{font-style:normal;color:var(--stm-accent)}
 #stm-top .news{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border-top:1px solid var(--stm-line)}
@@ -282,7 +283,9 @@ html[data-stm-typing] #stm-tabs{display:none}
 #stm-page{display:none;background:var(--stm-bg);min-height:calc(100dvh - var(--stm-top) - var(--stm-bot));padding-bottom:20px}
 html[data-stm-page] #stm-page{display:block}
 #stm-page h1{font-weight:700;font-size:28px;line-height:1.15;padding:14px 16px 10px}
-#stm-page .grp{margin:0 14px 14px;border-radius:16px;overflow:hidden;background:var(--stm-card)}
+#stm-page .brow,#stm-page .brow+h1{display:none!important}
+#stm-page>.note:nth-child(3){padding-top:12px}
+#stm-page .grp{margin:0 16px 16px;border-radius:16px;overflow:hidden;background:var(--stm-card)}
 #stm-page .gt{padding:14px 16px 4px;font-weight:800;font-size:16px}
 #stm-page .row{display:flex;align-items:center;gap:14px;min-height:52px;padding:10px 16px;border-top:1px solid var(--stm-line);width:100%}
 #stm-page .grp>.row:first-child,#stm-page .gt+.row{border-top:0}
@@ -312,10 +315,10 @@ html[data-stm-page] #stm-page{display:block}
 #stm-page .chips{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}
 #stm-page .chips button{padding:6px 12px;border:1px solid var(--stm-line);border-radius:16px;color:var(--stm-muted);font-size:13px}
 #stm-page .chips button[aria-pressed=true]{border-color:var(--stm-link);color:var(--stm-link)}
-#stm-page .field{display:flex;align-items:center;gap:8px;margin:4px 14px 6px;height:42px;padding:0 14px;background:var(--stm-raised);border-radius:21px;color:var(--stm-muted)}
+#stm-page .field{display:flex;align-items:center;gap:8px;margin:4px 16px 6px;height:42px;padding:0 14px;background:var(--stm-raised);border-radius:21px;color:var(--stm-muted)}
 #stm-page .field input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--stm-text);font-size:16px;padding:0;height:38px;-webkit-appearance:none}
 #stm-page .field .stm-i{width:19px;height:19px}
-#stm-page .chips{display:flex;gap:8px;padding:8px 14px 6px;overflow-x:auto;scrollbar-width:none}
+#stm-page .chips{display:flex;gap:8px;padding:10px 16px 8px;overflow-x:auto;scrollbar-width:none}
 #stm-page .chips button{flex:none;height:34px;padding:0 15px;border-radius:17px;border:1px solid var(--stm-line);font-weight:600;font-size:14px}
 #stm-page .chips button[aria-current=true]{background:var(--stm-text);color:var(--stm-bg);border-color:var(--stm-text)}
 #stm-page .hit .pic{position:relative;flex:none}
@@ -371,7 +374,7 @@ html[data-stm-page] #stm-home,html[data-stm-page] .stm-fab{display:none!importan
 .stm-seg button{flex:1;text-align:center!important;padding:12px 0 11px!important;font-weight:600!important;color:var(--stm-muted)!important;position:relative}
 .stm-seg button[aria-current=true]{color:var(--stm-text)!important}
 .stm-seg button[aria-current=true]::after{content:"";position:absolute;left:50%;bottom:-1px;width:40px;margin-left:-20px;height:3px;border-radius:3px;background:var(--stm-accent)}
-#stm-home .req{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--stm-line)}
+#stm-home .req{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--stm-line)}
 #stm-home .req .s{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-home .req .s b{font-weight:700}
 #stm-home .req .s span{color:var(--stm-muted)}
@@ -381,12 +384,12 @@ html[data-stm-page] #stm-home,html[data-stm-page] .stm-fab{display:none!importan
 .stm-btn:disabled{opacity:.5}
 #stm-home .x{width:30px;height:30px;display:grid;place-items:center;color:var(--stm-muted);flex:none}
 #stm-home .x .stm-i{width:18px;height:18px}
-#stm-home .online{display:flex;gap:12px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid var(--stm-line);scrollbar-width:none}
+#stm-home .online{display:flex;gap:12px;overflow-x:auto;padding:12px 16px;border-bottom:1px solid var(--stm-line);scrollbar-width:none}
 #stm-home .online button{display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;flex:none;font-size:12px;text-align:center}
 #stm-home .online button span:last-child{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-home .online .pic{position:relative}
 #stm-home .online .pic::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#3ec46d;border:2.5px solid var(--stm-bg)}
-:is(#stm-home,#stm-scr) .stm-feed .post{display:flex;gap:11px;width:100%;padding:12px 14px 10px;border-bottom:1px solid var(--stm-line)}
+:is(#stm-home,#stm-scr) .stm-feed .post{display:flex;gap:12px;width:100%;padding:14px 16px 12px;border-bottom:1px solid var(--stm-line)}
 :is(#stm-home,#stm-scr) .stm-feed .post .l{flex:none}
 :is(#stm-home,#stm-scr) .stm-feed .post .r{flex:1;min-width:0}
 :is(#stm-home,#stm-scr) .stm-feed .post .h{display:flex;align-items:center;gap:5px;font-size:15px;min-width:0}
@@ -448,7 +451,7 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
   // the header names where you are
   const titleOf = (p, pg) => {
     const t = w(), T = t.ttl;
-    if (pg) return pg === "search" ? t.search_t : pg === "more" ? t.me_t : t[pg] && typeof t[pg] === "string" ? t[pg] : "spaceten";
+    if (pg) return { search: t.search_t, more: t.me_t, watched: t.k_watch, saved: t.k_saved, edit: t.own, news: t.whatsnew }[pg] ?? (typeof t[pg] === "string" ? t[pg] : "spaceten");
     const m = [[/^\/messenger/, "messenger"], [/^\/activity|^\/settings\/notifications/, "activity"], [/^\/browse/, "browse"], [/^\/search/, "search"], [/^\/friends/, "friends"],
       [/^\/requests/, "requests"], [/^\/profile/, "profile"], [/^\/blog\/[0-9a-f-]{36}/i, "entry_blog"], [/^\/(blog|manage_blog)/, "blog"], [/^\/create_blog|^\/edit_blog/, "create_blog"],
       [/^\/bulletin\/[0-9a-f-]{36}/i, "entry_bulletin"], [/^\/(bulletins|user_bulletins)/, "bulletins"], [/^\/create_bulletin|^\/edit_bulletin/, "create_bulletin"],
@@ -515,11 +518,14 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
     document.documentElement.setAttribute("data-stm-page", "edit");
     render();
     scrollTo(0, 0);
+    bars();
   }
 
   const sw = (on, f) => el("button", { class: "sw", role: "switch", "aria-checked": String(!!on), onclick: e => { const v = e.currentTarget.getAttribute("aria-checked") !== "true"; e.currentTarget.setAttribute("aria-checked", String(v)); f(v); } });
   const row = (k, title, sub_, after, click) => el(click ? "button" : "div", { class: "row", onclick: click }, k && icon(k), el("div", { class: "s" }, title, sub_ && el("small", {}, sub_)), after ?? (click && icon("right")));
-  const backRow = to => el("button", { class: "row", style: "border-top:0;min-height:40px", onclick: () => sub(to) }, icon("back"), el("div", { class: "s" }, w().back));
+  // the header's back arrow does this now; the row stays for old layouts that look for it
+  const backRow = to => el("button", { class: "row brow", style: "border-top:0;min-height:40px", onclick: () => sub(to) }, icon("back"), el("div", { class: "s" }, w().back));
+  const PARENT = { themes: "more", plugins: "more", general: "more", about: "more", watched: "more", saved: "more", edit: "themes" };
 
   function render() {
     const h = host();
@@ -833,7 +839,7 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
     newsBox = el("button", { class: "news", hidden: true, onclick: () => go(news.who.n === 1 && news.who.list[0]?.path || "/messenger") });
     top_ = el("div", { id: "stm-top" },
       el("div", { class: "bar" },
-        el("button", { class: "ib back", "aria-label": t.back, onclick: () => page ? leave() : window.__nav?.(-1) }, icon("back")),
+        el("button", { class: "ib back", "aria-label": t.back, onclick: () => PARENT[page] ? sub(PARENT[page]) : page ? leave() : window.__nav?.(-1) }, icon("back")),
         el("div", { class: "ttl" }),
         el("button", { class: "ib m find", "aria-label": t.search_t, onclick: () => open("search") }, icon("find")),
         el("button", { class: "ib m again", "aria-label": t.reload, onclick: () => page ? render() : location.pathname === "/home" || location.pathname === "/" ? homeLoad(true) : window.__nav?.(0) }, icon("again"))),
@@ -894,7 +900,7 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
       ttl.dataset.k = tkey;
       ttl.replaceChildren(home_ ? el("span", { class: "logo" }, "space", el("i", {}, "ten")) : tkey);
     }
-    top_.querySelector(".back").hidden = page ? page === "more" || page === "search" || page === "hello" : ROOTS.test(path);
+    top_.querySelector(".back").hidden = page ? !PARENT[page] && page !== "news" : ROOTS.test(path);
     top_.querySelector(".find").hidden = !home_;
     top_.querySelector(".again").hidden = home_ || !!page;
     // who wrote: not when you're in the messenger already

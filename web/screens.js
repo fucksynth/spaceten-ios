@@ -54,10 +54,10 @@ html[data-stm-scr] #stm-scr{display:block}
 #stm-scr *{box-sizing:border-box;margin:0;font:inherit;color:inherit;letter-spacing:0;text-transform:none}
 #stm-scr button{background:none;border:0;padding:0;border-radius:0;cursor:pointer;text-align:left;min-height:0;width:auto;box-shadow:none}
 #stm-scr .stm-ava{border-radius:50%}
-#stm-scr .chips{display:flex;gap:8px;padding:12px 14px;overflow-x:auto;scrollbar-width:none;position:sticky;top:var(--stm-top);z-index:4;background:color-mix(in srgb,var(--stm-bg) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#stm-scr .chips{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;scrollbar-width:none;position:sticky;top:var(--stm-top);z-index:4;background:color-mix(in srgb,var(--stm-bg) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #stm-scr .chips button{flex:none;height:34px;padding:0 15px;border-radius:17px;border:1px solid var(--stm-line);font-weight:600;font-size:14px}
 #stm-scr .chips button[aria-current=true]{background:var(--stm-text);color:var(--stm-bg);border-color:var(--stm-text)}
-#stm-scr .gh{padding:14px 16px 6px;font-weight:800;font-size:16px}
+#stm-scr .gh{padding:16px 16px 6px;font-weight:800;font-size:16px}
 #stm-scr .n{display:flex;align-items:flex-start;gap:12px;width:100%;padding:10px 16px}
 #stm-scr .n.new{background:color-mix(in srgb,var(--stm-accent) 9%,transparent)}
 #stm-scr .n .pic{position:relative;flex:none}
@@ -96,7 +96,7 @@ html[data-stm-scr] #stm-scr{display:block}
 #stm-scr .fld div{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 #stm-scr .links{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px 0}
 #stm-scr .links a{padding:6px 12px;border-radius:14px;background:var(--stm-raised);color:var(--stm-link);font-size:14px;text-decoration:none}
-#stm-scr .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;padding:14px}
+#stm-scr .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;padding:16px}
 #stm-scr .grid button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;text-align:center!important;min-width:0}
 #stm-scr .grid button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-scr .wc{display:flex;gap:11px;padding:10px 16px;border-bottom:1px solid var(--stm-line)}
@@ -104,9 +104,9 @@ html[data-stm-scr] #stm-scr{display:block}
 #stm-scr .wc .s b{font-weight:700}
 #stm-scr .wc .s span{color:var(--stm-muted);font-size:13px}
 #stm-scr .wc .s div{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
-#stm-scr .find{display:flex;align-items:center;gap:8px;margin:10px 14px 4px;height:42px;padding:0 14px;background:var(--stm-raised);border-radius:21px;color:var(--stm-muted);width:calc(100% - 28px)}
+#stm-scr .find{display:flex;align-items:center;gap:8px;margin:10px 16px 4px;height:42px;padding:0 14px;background:var(--stm-raised);border-radius:21px;color:var(--stm-muted);width:calc(100% - 32px)}
 #stm-scr .find .stm-i{width:19px;height:19px}
-#stm-scr .ons{display:flex;gap:14px;overflow-x:auto;padding:12px 14px 6px;scrollbar-width:none}
+#stm-scr .ons{display:flex;gap:14px;overflow-x:auto;padding:12px 16px 6px;scrollbar-width:none}
 #stm-scr .ons button{display:flex;flex-direction:column;align-items:center;gap:5px;width:60px;flex:none;font-size:12px;text-align:center!important}
 #stm-scr .ons button span:last-child{max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-scr .ons .pic,#stm-scr .ch .pic{position:relative;flex:none}
