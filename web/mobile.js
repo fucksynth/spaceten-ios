@@ -231,6 +231,9 @@
 :root{--stm-top:49px;--stm-bot:56px;--stm-bg:#f3f3f3;--stm-card:#fff;--stm-raised:#ebebeb;--stm-line:#d9d9d9;--stm-text:#151515;--stm-muted:#666;--stm-accent:#1751d5;--stm-link:#1751d5;-webkit-tap-highlight-color:transparent}
 html[data-stm-typing]{--stm-bot:0px}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+/* no scrollbars anywhere: a phone shows none */
+html,body,*{scrollbar-width:none!important}
+::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 *{touch-action:manipulation}
 input,textarea,select,[contenteditable]{font-size:max(16px,1em)!important}
 @media (orientation:landscape) and (max-height:500px){:root{--stm-top:0px!important;--stm-bot:0px!important}#stm-top,#stm-tabs,#stm-friends{display:none!important}}
