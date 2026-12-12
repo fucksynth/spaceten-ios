@@ -718,7 +718,8 @@ html[data-stm-home] #stm-home{display:block}
 
   function bars() {
     if (!built) return;
-    const t = w(), path = news.at || location.pathname, here = page ? "more" : tabOf(path);
+    // the address bar is the truth: a missed "at" must never leave the home (or a tab) showing over another page
+    const t = w(), path = location.pathname, here = page ? "more" : tabOf(path);
     for (const b of tabs.children) {
       const k = b.dataset.k;
       b.setAttribute("aria-current", String(k === here));
@@ -874,6 +875,13 @@ html[data-stm-home] #stm-home{display:block}
     // fresh data each time you come back home, at most every 30 s
     if (here && !hBusy && Date.now() - hAt > 30000) homeLoad();
   }
+
+  // the site moves between pages without reloading: watch the address ourselves too
+  let lastPath = location.pathname;
+  const moved = () => { if (location.pathname !== lastPath) { lastPath = location.pathname; bars(); } };
+  window.navigation?.addEventListener("currententrychange", () => setTimeout(moved));
+  addEventListener("popstate", () => setTimeout(moved));
+  setInterval(moved, 400);
 
   // the keyboard is up: the tabs step aside, there's no room for them
   const typing = n => n && (n.isContentEditable || n.tagName === "TEXTAREA" || (n.tagName === "INPUT" && !/^(checkbox|radio|range|color|file|button|submit)$/.test(n.type)));
