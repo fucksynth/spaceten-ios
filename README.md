@@ -1,0 +1,67 @@
+# spaceten for iphone
+
+<img src="docs/icon.png" width="96" align="right" alt="spaceten icon">
+
+[ english | [русский](README-RU.md) ]
+
+[spaceten](https://144.31.192.138/) in its own iphone app. not from the app store: it's an ipa you put on
+yourself. same brains as [spaceten web desktop](https://github.com/fucksynth/spaceten-web-desktop),
+squeezed into a phone.
+
+| | | |
+| --- | --- | --- |
+| ![more](docs/more-en.png) | ![themes](docs/themes-en.png) | ![plugins](docs/plugins-en.png) |
+
+## how to get it
+
+needs ios 16.4 or newer.
+
+- **altstore or sidestore** (easiest): add the source
+  `https://github.com/fucksynth/spaceten-ios/releases/latest/download/altstore.json`
+  and install spaceten from it. they re-sign it every 7 days with your own free apple id and tell you
+  when a new version of the app is out
+- or grab `spaceten.ipa` from [releases](https://github.com/fucksynth/spaceten-ios/releases)
+  and sideload it whichever way you like
+
+sign in once, same as on the site, and it remembers you. on the first start it says hi and lets you pick
+the language.
+
+## what it does
+
+- **tabs at the bottom**: home, messages, activity, people, more. the badges count what's new
+- **who wrote**: a strip on top with the faces of whoever just messaged you, tap it and you're in the chat
+- **friends online** on the home page, a row of faces. off in settings
+- **search** people by name and your chats by text, from the bar on top
+- **themes**: the same ones as on windows, plus your own (8 colors, you see it on the site right away)
+- **plugin market**: the same one as on windows. drafts, bigger text, videos from links, bookmarks and the rest
+- the site speaks the app's language: menus, buttons, labels. people's posts stay as they are
+- **notifications** while the app is open, with the name, text and avatar. answer right from the notification
+- **when it's closed** the iphone wakes the app now and then (from ~15 minutes to a few hours, it decides)
+  and it checks for new stuff. so those can come late. switch it off in more → general
+- **the interface updates by itself**: new screens and fixes come straight from github, no reinstalling.
+  only the app itself (rarely) goes through altstore
+- **send a report**: more → about → send a report. a file with the error log, send it to
+  [t.me/fucksynth](https://t.me/fucksynth)
+
+## what it can't do
+
+- instant notifications when the app is closed. only the site's own server could push them, and it doesn't
+- music in your mood, the player: the iphone doesn't let apps see what other apps play
+- hotkeys and the profile designer. maybe later
+
+## how it's built
+
+- `app/` — the swift shell: a web view with the site, notifications, the background check, the updater
+- `web/` — the interface bundle. `core.js`, `site.js`, `theme.js` and `tr.js` are shared with
+  spaceten web desktop (`python tools/sync.py` pulls them over), `mobile.js` is the phone part
+- `python tools/pack.py` packs `web/` plus the themes and plugins into one `web-bundle.json`
+- a tag `vX.Y.Z` builds the ipa on github actions and makes a draft release with `spaceten.ipa`,
+  `web.json`, `web-bundle.json` and `altstore.json`. publishing it updates everyone's interface
+
+---
+
+one person made this, bugs happen. found one? [t.me/fucksynth](https://t.me/fucksynth) ·
+channel [t.me/fucksynths](https://t.me/fucksynths) ·
+[support](https://new.donatepay.ru/donate/fucksynth)
+
+this is a fan app, it has nothing to do with the people behind spaceten.

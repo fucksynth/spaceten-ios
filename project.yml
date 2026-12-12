@@ -1,0 +1,28 @@
+name: spaceten
+options:
+  bundleIdPrefix: io.github.fucksynth
+  deploymentTarget:
+    iOS: "16.4"
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+targets:
+  spaceten:
+    type: application
+    platform: iOS
+    sources:
+      - path: app
+        excludes: [Info.plist]
+    settings:
+      base:
+        PRODUCT_NAME: spaceten
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.fucksynth.spaceten
+        INFOPLIST_FILE: app/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

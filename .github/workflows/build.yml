@@ -1,0 +1,39 @@
+# every push: build an unsigned ipa, so a broken build shows up right away. the ipa lands in the run's artifacts
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: spaceten-ios
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: spaceten-ios
+      # themes and plugins: the same market as the windows app
+      - uses: actions/checkout@v4
+        with:
+          repository: fucksynth/spaceten-web-desktop
+          path: spaceten-web-desktop
+      - run: python3 tools/pack.py
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: build
+        run: |
+          xcodebuild -project spaceten.xcodeproj -target spaceten -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 60
+          test -d build/Release-iphoneos/spaceten.app
+      - name: ipa
+        run: |
+          mkdir -p out/Payload && cp -R build/Release-iphoneos/spaceten.app out/Payload/
+          cd out && zip -qry spaceten.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spaceten-ipa
+          path: spaceten-ios/out/spaceten.ipa

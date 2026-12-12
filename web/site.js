@@ -1,0 +1,710 @@
+// this one lives on the site's page. it listens to the same socket the site does and tells the app what came in.
+// it never marks stuff as read. it only writes when you ask: an answer you typed into a notification, and mood.js if you turned it on
+(() => {
+  if (window !== top || location.origin !== "{SITE}") return;
+
+  const say = m => window.ipc.postMessage(JSON.stringify(m));
+  let shown = "";
+  const count = (messages, other) => {
+    const s = messages + " " + other;
+    if (s !== shown) say({ t: "counts", messages, other });
+    shown = s;
+  };
+  const get = async u => {
+    const r = await fetch("/api/v1" + u, { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) throw Error(r.status);
+    return r.json();
+  };
+
+  // window not focused? then for the site it's a hidden tab. otherwise a chat left open under another window would read itself
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState").get;
+  const now = () => real.call(document) === "visible" && document.hasFocus() ? "visible" : "hidden";
+  let seen = now();
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => seen });
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => seen !== "visible" });
+  const check = () => {
+    const s = now();
+    if (s === seen) return;
+    seen = s;
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  };
+  document.addEventListener("visibilitychange", e => { if (e.isTrusted) seen = now(); }, true);
+  addEventListener("focus", check);
+  addEventListener("blur", check);
+  setInterval(check, 1000);
+
+  // the site wipes the page the moment you click and then builds the new one bit by bit: an empty box, the footer jumps up,
+  // the scrollbar pops in and everything shifts sideways. so we hold up a picture of the old page and swap it for the new one
+  // once it's done loading. a fresh load stays hidden for a moment the same way
+  const look = new CSSStyleSheet();
+  look.replaceSync(".notification-list li[data-unread=true]{box-shadow:inset 3px 0 0 #e0435a}.notification-list li[data-unread=true] a b{font-weight:800}.notification-list li[data-unread=false]{opacity:.62}html{scrollbar-gutter:stable}html[data-spaceten-load] body{visibility:hidden}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
+  const hold = () => document.documentElement.setAttribute("data-spaceten-load", "");
+  document.documentElement ? hold() : new MutationObserver((_, o) => document.documentElement && (o.disconnect(), hold())).observe(document, { childList: true });
+
+  // what the page is still waiting for from the site
+  let flying = 0;
+  const POKE = "/api/v1/staff/edit-windows";
+  const fetch0 = window.fetch;
+  window.fetch = function (u, o) {
+    let path = String(u?.url ?? u);
+    if (path.startsWith(location.origin)) path = path.slice(location.origin.length);
+    // our own nudge, see fresh(). it never leaves the page
+    if (path === POKE && o?.method === "NUDGE") return Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }));
+    // always window: native fetch throws "illegal invocation" if someone calls it off another object
+    const p = fetch0.apply(window, arguments);
+    if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/media/")) {
+      flying++;
+      const done = () => { flying--; };
+      p.then(done, done);
+    }
+    return p;
+  };
+  // the site's own "loading" bits: an empty route, a busy page, its little spinner
+  const BUSY = ".st-route-pending,main[aria-busy=true],#root .st-daisy";
+  const loading = () => flying > 0 || !document.getElementById("root")?.childElementCount || !!document.querySelector(BUSY);
+  // the new page is ready when nothing's loading and nothing's been redrawn for a moment. or when we've waited enough
+  function settle(max) {
+    return new Promise(done => {
+      const t0 = performance.now();
+      let last = t0;
+      const o = new MutationObserver(() => { last = performance.now(); });
+      o.observe(document, { childList: true, subtree: true, characterData: true });
+      const check = () => {
+        const t = performance.now();
+        if (t - t0 > max || (t - t0 > 40 && t - last > 60 && !loading())) {
+          o.disconnect();
+          done();
+        } else setTimeout(check, 16);
+      };
+      setTimeout(check, 16);
+    });
+  }
+  addEventListener("DOMContentLoaded", () => settle(1500).then(() => document.documentElement.removeAttribute("data-spaceten-load")));
+  setTimeout(() => document.documentElement?.removeAttribute("data-spaceten-load"), 3000);
+
+  // picked: the link we're already taking you through, so a second click on it doesn't fire twice
+  let moving = false, picked = null;
+  function smooth(change) {
+    if (moving || typeof document.startViewTransition !== "function" || real.call(document) !== "visible") return void change();
+    moving = true;
+    try {
+      const vt = document.startViewTransition(async () => {
+        try { await change(); } catch {}
+        await settle(1000);
+      });
+      // a skipped or timed out transition rejects these, no need to spam the console
+      vt.ready.catch(() => {});
+      vt.finished.catch(() => {}).finally(() => { moving = false; picked = null; });
+    } catch {
+      picked = null;
+      moving = false;
+      change();
+    }
+  }
+
+  // a click on a link goes through the picture too. the click itself happens a frame later, once the old page is on the picture
+  let passing = false;
+  addEventListener("click", e => {
+    if (passing || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !e.isTrusted) return;
+    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
+    // double click on a link mid-transition: the first one is on its way already
+    if (moving && a && a === picked) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (moving) return;
+    // a reply link opens its little box right here (see below), no page to move to
+    if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download") || replyOf(a)) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname) || /^\/log(out|in)\b/.test(u.pathname)) return;
+    if (u.pathname === location.pathname && u.search === location.search) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    smooth(() => {
+      // the site may have redrawn the link away in that frame. a detached link goes nowhere, so do it by hand
+      if (!a.isConnected) {
+        history.pushState(null, "", u.pathname + u.search + u.hash);
+        dispatchEvent(new PopStateEvent("popstate", { state: null }));
+        return;
+      }
+      passing = true;
+      try { a.click(); } finally { passing = false; }
+    });
+    if (moving) picked = a;
+  }, true);
+
+  // go to a page without reloading, so your music doesn't cut off
+  Object.defineProperty(window, "__go", { value: p => {
+    // paths come from notifications, i.e. from the server. only ever a page of this site
+    let u = null;
+    try { u = new URL(String(p), location.origin); } catch {}
+    if (!u || u.origin !== location.origin) return;
+    p = u.pathname + u.search + u.hash;
+    if (location.pathname + location.search === p) return;
+    smooth(() => {
+      history.pushState(null, "", p);
+      dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    });
+  } });
+
+  // back and forward, from the panel, alt+arrows and the side buttons of the mouse
+  const step = d => smooth(() => new Promise(done => {
+    // no popstate (start of history)? drop the listener too, or it'd hang around for some later one
+    const pop = () => { clearTimeout(t); done(); };
+    const t = setTimeout(() => { removeEventListener("popstate", pop); done(); }, 500);
+    addEventListener("popstate", pop, { once: true });
+    history.go(d);
+  }));
+  Object.defineProperty(window, "__nav", { value: d => d ? step(d) : location.reload() });
+  // alt+arrows are hotkeys now, you can change them in settings (panel.js)
+  addEventListener("mouseup", e => {
+    if (e.button !== 3 && e.button !== 4) return;
+    e.preventDefault();
+    step(e.button === 3 ? -1 : 1);
+  }, true);
+
+  // new posts and comments show up by themselves. we nudge the site's own data: it fetches the lists that are on screen again
+  // and redraws them in place, the scroll and what you're typing stay put. nothing extra goes to the server
+  let helper = null, nudged = 0;
+  async function request() {
+    if (helper !== null) return helper;
+    try {
+      const src = [...document.scripts].find(s => /\/assets\/index-[\w-]+\.js$/.test(s.src))?.src;
+      const m = src && await import(src);
+      // only if it still goes through fetch the way we expect, otherwise the nudge can't be caught
+      helper = (m && Object.values(m).find(f => typeof f === "function" && String(f).includes("X-SpaceTen-Request") && String(f).includes('fetch("/api/v1"+'))) || false;
+    } catch { helper = false; }
+    return helper;
+  }
+  async function fresh(soon) {
+    const st = window.__st;
+    if (st?.keepup === false || st?.editing?.() || moving || real.call(document) !== "visible" || Date.now() - nudged < (soon ? 4000 : 20000)) return;
+    if (/^\/(login|signup|banned|edit_|settings)/.test(location.pathname)) return;
+    // half-typed comment or inline edit? a redraw could eat it, wait till the box is empty or left
+    const el = document.activeElement;
+    const box = el && (el.isContentEditable || el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|search|url|email|tel)$/.test(el.type)));
+    if (box && String(el.isContentEditable ? el.textContent : el.value).trim()) return;
+    // stamp it before the await, so two calls at once don't both go
+    nudged = Date.now();
+    const f = await request();
+    if (!f) return;
+    // a made-up method: even if it ever slipped past us, the server would just say no
+    try { await f(POKE.slice(7), "NUDGE", { __spaceten_fresh: 1 }); } catch {}
+  }
+  setInterval(() => fresh(false), 30000);
+  let away = 0;
+  addEventListener("blur", () => { away = Date.now(); });
+  addEventListener("focus", () => { if (away && Date.now() - away > 15000) fresh(true); });
+
+  // the app asks for something from the site on studio's behalf: the page already has your login, your proxy and a browser that trusts the site.
+  // plain xhr, so nothing on the page dresses it up first
+  if (window.__st) window.__st.pull = (id, path) => {
+    const x = new XMLHttpRequest();
+    const back = (ok, status, body) => say({ t: "pulled", id, ok, status, body });
+    // only the site's own api. the url parser folds "..", "%2e" and "//host" tricks before we look
+    let u = null;
+    try { u = new URL(String(path), location.origin); } catch {}
+    if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/")) return back(false, 0, "");
+    x.open("GET", u.href);
+    x.timeout = 15000;
+    x.onload = () => back(x.status >= 200 && x.status < 300, x.status, x.responseText);
+    x.onerror = x.ontimeout = () => back(false, 0, "");
+    x.send();
+  };
+
+  // a picture opened "in a new window" shows up right over the page. click or esc and it's gone
+  if (window.__st) window.__st.view = path => {
+    let u = null;
+    try { u = new URL(String(path), location.origin); } catch {}
+    if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/media/") || !document.body) return;
+    document.querySelector("body > .stq-view")?.click();
+    const box = document.createElement("div"), img = document.createElement("img");
+    box.className = "stq-view";
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.86);cursor:zoom-out;opacity:0;transition:opacity .15s");
+    img.setAttribute("style", "max-width:94vw;max-height:94vh;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px");
+    img.src = u.href;
+    img.alt = "";
+    box.append(img);
+    const close = () => {
+      box.remove();
+      removeEventListener("keydown", key, true);
+    };
+    const key = e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    };
+    // save it: the browser engine's own download, lands in your downloads folder
+    const save = document.createElement("button");
+    save.type = "button";
+    save.textContent = window.__sttr === "en" ? "download" : "скачать";
+    save.setAttribute("style", "position:fixed;right:20px;bottom:20px;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 16px;cursor:pointer");
+    save.addEventListener("click", async e => {
+      e.stopPropagation();
+      save.disabled = true;
+      try {
+        const r = await fetch(u.href, { credentials: "same-origin" });
+        if (!r.ok) throw 0;
+        // "svg+xml" and friends: just the first bit
+        const blob = await r.blob(), ext = (blob.type.split("/")[1] || "png").split("+")[0].replace(/[^a-z0-9]/g, "").replace("jpeg", "jpg") || "png";
+        const a = document.createElement("a"), href = URL.createObjectURL(blob);
+        a.href = href;
+        a.download = "spaceten-" + u.pathname.split("/").pop().slice(0, 8) + "." + ext;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      } catch {}
+      save.disabled = false;
+    });
+    box.append(save);
+    box.addEventListener("click", close);
+    addEventListener("keydown", key, true);
+    document.body.append(box);
+    requestAnimationFrame(() => { box.style.opacity = "1"; });
+  };
+
+  // "reply" on themed profiles sends you off to a separate page. here it opens a little box right under the comment instead.
+  // it posts exactly what the site's own reply form would, and only when you hit send
+  const T = (ru, en) => window.__sttr === "en" ? en : ru;
+  // the site's reply link, or null. the page-transition click above asks too, so it leaves these alone
+  function replyOf(a) {
+    if (!a || !a.classList.contains("st-classic-button") || a.origin !== location.origin) return null;
+    let q = null;
+    try { q = new URL(a.href).searchParams; } catch {}
+    const res = q?.get("resource"), target = q?.get("target"), parent = q?.get("parent");
+    if (!q || q.get("edit") || !parent || !["people", "entries"].includes(res) || !/^[\w-]{1,64}$/.test(target) || !/^[\w-]{1,64}$/.test(parent)) return null;
+    return { q, res, target, parent };
+  }
+  addEventListener("click", e => {
+    if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
+    const r0 = replyOf(a);
+    if (!r0) return;
+    const { q, res, target, parent } = r0;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
+    const was = home.querySelector(":scope > .stq-reply");
+    if (was) return was.querySelector("textarea").focus();
+    const f = document.createElement("form"), t = document.createElement("textarea"), go = document.createElement("button"), no = document.createElement("button"), err = document.createElement("span");
+    // the site's own reply form, same classes, so the profile's theme dresses it like the rest
+    f.className = "stq-reply st-form st-reply-form";
+    t.maxLength = 2000;
+    t.rows = 3;
+    t.placeholder = T("ответ для ", "reply to ") + (q.get("author") || "");
+    t.style.width = "100%";
+    t.style.boxSizing = "border-box";
+    go.type = "submit";
+    go.className = "st-classic-button";
+    go.textContent = T("Ответить", "Post Reply");
+    no.type = "button";
+    no.className = "st-classic-button";
+    no.textContent = T("Отмена", "Cancel");
+    no.onclick = () => f.remove();
+    t.addEventListener("keydown", k => {
+      k.stopPropagation();
+      if (k.key === "Escape") f.remove();
+      if (k.key === "Enter" && k.ctrlKey) f.requestSubmit();
+    });
+    f.onsubmit = async k => {
+      k.preventDefault();
+      const body = t.value.trim();
+      if (!body || go.disabled) return;
+      go.disabled = true;
+      err.textContent = "";
+      try {
+        const r = await fetch("/api/v1/" + res + "/" + target + "/comments", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
+          body: JSON.stringify({ body, media: [], parent_id: parent }),
+        });
+        if (!r.ok) {
+          let m = "";
+          try { m = (await r.json()).detail; } catch {}
+          throw Error(typeof m === "string" && m ? m : r.status);
+        }
+        f.remove();
+        dispatchEvent(new Event("spaceten:comment-posted"));
+        fresh(true);
+      } catch (x) {
+        err.textContent = T("не ушло: ", "didn't go through: ") + x.message;
+      }
+      go.disabled = false;
+    };
+    const acts = document.createElement("div");
+    acts.className = "st-actions";
+    acts.append(go, no, err);
+    err.style.color = "#e0435a";
+    f.append(t, acts);
+    const foot = home.querySelector(":scope > .st-comment-footer");
+    foot ? foot.after(f) : home.append(f);
+    t.focus();
+  }, true);
+
+  // the site's own notification categories
+  const GROUPS = ["activity", "friends", "relationships"];
+  // already staring at that section? then don't bother you about it
+  const looking = g => document.hasFocus() && (g === "messages" ? /^\/messenger(\/(?!new)|$)/ : /^\/activity/).test(location.pathname);
+
+  // avatars, cropped square and turned into png, cause windows can't load them from the web
+  const pics = new Map();
+  // the promise goes in the cache, so the same face asked twice at once (toast + panel row) is fetched once
+  function pic(id) {
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return Promise.resolve("");
+    let p = pics.get(id);
+    if (!p) {
+      if (pics.size > 60) pics.clear();
+      p = (async () => {
+        const r = await fetch("/api/v1/media/" + id, { credentials: "same-origin" });
+        if (!r.ok) throw 0;
+        const b = await createImageBitmap(await r.blob());
+        try {
+          const c = document.createElement("canvas"), n = Math.min(b.width, b.height);
+          c.width = c.height = 96;
+          c.getContext("2d").drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 96, 96);
+          return c.toDataURL("image/png").split(",")[1];
+        } finally { b.close(); }
+      })().catch(() => {
+        // failed ones aren't kept, next time we try again
+        if (pics.get(id) === p) pics.delete(id);
+        return "";
+      });
+      pics.set(id, p);
+    }
+    return p;
+  }
+
+  let me = null;
+
+  // tells the panel who you are. the mood is there too, so it knows when it changes
+  let told = "";
+  const out = () => {
+    me = null;
+    if (told !== "out") say({ t: "me" });
+    if (told !== "out") say({ t: "who", list: [], n: 0 });
+    if (told !== "out") say({ t: "online", list: [], n: 0 });
+    online = "";
+    told = "out";
+  };
+  async function hello() {
+    me ??= (await get("/auth/me")).id;
+    const p = await get("/people/" + me);
+    const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.avatar_id]);
+    if (s === told) return;
+    const image = await pic(p.avatar_id);
+    told = s;
+    say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", image });
+  }
+  // mood.js needs the same things, no point in writing them twice
+  if (window.__st) Object.assign(window.__st, { get, hello, account: async () => me ??= live ? (await get("/auth/me")).id : null });
+
+  // an answer you typed right into a notification. goes out exactly like the site sends it
+  if (window.__st) window.__st.reply = async (chat, text) => {
+    let ok = false;
+    try {
+      const r = await fetch("/api/v1/chat/conversations/" + encodeURIComponent(chat) + "/messages", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
+        body: JSON.stringify({ client_id: crypto.randomUUID(), body: text, reply_to: null, media: [] }),
+      });
+      ok = r.ok;
+    } catch {}
+    say({ t: "sent", ok, chat, text: ok ? "" : text });
+  };
+
+  // the activity badge goes out once you've been to the activity page, and only lights up again for stuff that came after.
+  // the site itself counts until you click every single one, which nobody does. this stays here, the server isn't told anything
+  let mail = 0, newest = 0;
+  const visitKey = () => "spaceten-desktop:visit:" + me;
+  const visited = () => +localStorage.getItem(visitKey()) || 0;
+  const visit = () => {
+    if (!me || !/^\/activity/.test(location.pathname) || !document.hasFocus()) return;
+    // the site's clock, not this computer's: a pc that runs late would count stuff you've already seen
+    localStorage.setItem(visitKey(), Math.max(Date.now(), newest));
+    count(mail, 0);
+  };
+  addEventListener("focus", () => setTimeout(visit));
+
+  // friends who are online right now, for the row in the panel. one small request a minute, and only while you're logged in
+  let online = "";
+  async function friends() {
+    if (!live || !me || window.__st?.friends === false) return;
+    const list = (await get("/people/" + me + "/friends")).filter(p => p.online);
+    const s = JSON.stringify(list.map(p => p.id));
+    if (s === online) return;
+    online = s;
+    const faces = await Promise.all(list.slice(0, 5).map(async p => ({ name: p.display_name || p.username || "?", path: "/profile/" + encodeURIComponent(p.username), image: await pic(p.avatar_id) })));
+    say({ t: "online", list: faces, n: list.length });
+  }
+  setInterval(() => friends().catch(() => {}), 60000);
+  if (window.__st) window.__st.friendsNow = () => { online = ""; friends().catch(() => {}); };
+
+  // follow someone: their new blog entries, bulletins and forum topics come as notifications.
+  // the list lives here, per account. we only read the site's public lists, nothing gets written
+  const KINDS = { blog: "/blog/", bulletin: "/bulletin/", forum: "/forum/topic/" };
+  const followKey = () => "spaceten-desktop:follow:" + me;
+  const following = () => {
+    try { return JSON.parse(localStorage.getItem(followKey())) || []; } catch { return []; }
+  };
+  const keep = list => localStorage.setItem(followKey(), JSON.stringify(list.slice(0, 30)));
+  let watching = false;
+  async function watch() {
+    if (!live || !me || watching) return;
+    watching = true;
+    try {
+      for (const f of following()) {
+        for (const [kind, at] of Object.entries(KINDS)) {
+          let items = [];
+          try { items = await get("/entries?" + new URLSearchParams({ kind, compact: "true", author: f.id, page: 1 })); } catch { continue; }
+          if (!Array.isArray(items)) continue;
+          // it could have been unfollowed while we were busy
+          const list = following(), x = list.find(y => y.id === f.id);
+          if (!x) break;
+          x.seen ??= {};
+          const was = x.seen[kind];
+          const newest = Math.max(was || 0, ...items.map(i => Date.parse(i.created_at) || 0));
+          // the first look only takes notes, old stuff isn't news
+          const fresh = was === undefined ? [] : items.filter(i => Date.parse(i.created_at) > was).slice(0, 3);
+          x.seen[kind] = newest;
+          keep(list);
+          for (const i of fresh.reverse()) {
+            say({ t: "toast", group: "follow", tag: String(i.id), name: i.display_name || i.username || f.name, kind: "follow." + kind, title: (i.title || i.preview || "").slice(0, 120), path: at + i.id, avatar: i.avatar_id ?? "", image: await pic(i.avatar_id) });
+          }
+        }
+      }
+    } finally {
+      watching = false;
+    }
+  }
+  setTimeout(() => watch().catch(() => {}), 20000);
+  setInterval(() => watch().catch(() => {}), 300000);
+  if (window.__st) Object.assign(window.__st, {
+    following: () => me ? following().map(f => ({ id: f.id, name: f.name })) : [],
+    unfollow: id => { keep(following().filter(f => f.id !== id)); bell(); },
+    watchNow: () => watch().catch(() => {}),
+  });
+
+  // the link on someone's profile: one more line in their own "contacting" box, with the site's own icon, so it looks like it was always there
+  let them = null;
+  const contact = () => (document.querySelector(".st-layout-boundary")?.shadowRoot ?? document).querySelector(".st-profile-contact");
+  const bell = () => {
+    const box = contact();
+    let row = box?.querySelector(":scope > .stq-follow");
+    if (!them || !box) return row?.remove();
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "f-row stq-follow";
+      const col = document.createElement("div"), a = document.createElement("a"), icon = document.createElement("img");
+      col.className = "f-col";
+      icon.className = "icon";
+      icon.alt = "";
+      icon.src = "/public/icons/bell.png";
+      a.href = "#";
+      a.append(icon, document.createElement("span"));
+      a.addEventListener("click", e => {
+        e.preventDefault();
+        if (!them) return;
+        const list = following(), on = list.some(f => f.id === them.id);
+        keep(on ? list.filter(f => f.id !== them.id) : [{ id: them.id, name: them.username }, ...list]);
+        bell();
+        // a fresh follow takes its first notes right away
+        if (!on) watch().catch(() => {});
+      });
+      col.append(a);
+      row.append(col);
+      box.append(row);
+    }
+    const on = following().some(f => f.id === them.id), a = row.querySelector("a");
+    const text = on ? T("Слежу за записями ✓", "Following posts ✓") : T("Следить за записями", "Follow posts");
+    if (a.lastChild.textContent !== text) a.lastChild.textContent = text;
+    a.title = T("новые записи в блоге, бюллетени и темы на форуме придут уведомлением", "new blog entries, bulletins and forum topics come as notifications");
+  };
+  let asked = "";
+  async function profile() {
+    const m = /^\/profile\/([^/?#]+)\/?$/.exec(location.pathname);
+    let name = "";
+    try { name = m ? decodeURIComponent(m[1]) : ""; } catch { name = m[1]; }
+    if (name === asked) return bell();
+    asked = name;
+    them = null;
+    bell();
+    if (!name) return;
+    // the socket isn't up yet (fresh load right onto a profile) or you're logged out: look again next tick, it's free
+    if (!live) return void (asked = "");
+    try {
+      me ??= (await get("/auth/me")).id;
+      const p = await get("/people/" + encodeURIComponent(name));
+      if (asked !== name || !p?.id || p.id === me) return;
+      them = { id: p.id, username: p.username || name };
+    } catch (x) {
+      // network hiccup or the site's busy: one more try in a bit. a 4xx (no such person) stays as is
+      if (!/^4\d\d$/.test(x?.message)) setTimeout(() => { if (asked === name && !them) asked = ""; }, 30000);
+    }
+    bell();
+  }
+  setInterval(() => profile().catch(() => {}), 700);
+
+  // the panel highlights the section you're in
+  let place = "";
+  const where = () => {
+    const p = location.pathname;
+    if (p === place) return;
+    // just left the page where you edit yourself
+    if (/^\/(edit_|settings)/.test(place) && live) hello().catch(() => {});
+    place = p;
+    say({ t: "at", path: p });
+    visit();
+  };
+  where();
+  window.navigation?.addEventListener("currententrychange", () => setTimeout(where));
+  addEventListener("popstate", () => setTimeout(where));
+
+  // which chats got new messages since last time. `old` is empty on the very first run, then we just take notes and stay quiet
+  async function chats(old, next) {
+    const list = await get("/chat/conversations");
+    const fresh = [], wrote = list.filter(c => c.unread && !c.muted);
+    const faces = wrote.slice(0, 2).map(async c => ({ name: c.display_name || c.username || "?", path: "/messenger/" + c.id, image: await pic(c.avatar_id) }));
+    say({ t: "who", list: await Promise.all(faces), n: wrote.length });
+    for (const c of list) {
+      const n = c.unread ?? 0, was = old?.chats?.[c.id] ?? 0;
+      if (n) next.chats[c.id] = n;
+      if (old && !c.muted && n > was) fresh.push([c, n - was]);
+    }
+    const gone = Object.keys(old?.chats ?? {}).filter(id => !next.chats[id]);
+    if (gone.length) say({ t: "gone", group: "messages", tags: gone });
+    if (!fresh.length || looking("messages")) return;
+    if (fresh.length > 3) return say({ t: "many", group: "messages", n: fresh.length, path: "/messenger" });
+    for (const [c, n] of fresh) {
+      let text = [];
+      try {
+        const d = await get("/chat/conversations/" + c.id + "/messages");
+        text = d.messages.filter(m => m.sender_id !== me && !m.deleted_at).slice(-Math.min(n, 3))
+          .map(m => (m.body ?? "").trim().slice(0, 300) || (m.media?.length ? null : "")).filter(x => x !== "");
+      } catch {}
+      // on the messenger page the site beeps on its own, no need to do it twice
+      const quiet = /^\/messenger(\/(?!new)|$)/.test(location.pathname);
+      say({ t: "toast", group: "messages", tag: c.id, name: c.display_name || c.username || "", text, n, quiet, path: "/messenger/" + c.id, avatar: c.avatar_id ?? "", image: await pic(c.avatar_id) });
+    }
+  }
+
+  // same thing for likes, comments, friend requests and so on
+  async function news(g, old, next) {
+    const { items } = await get("/notifications?category=" + g);
+    const was = old?.at?.[g] ?? 0;
+    const fresh = old ? items.filter(x => !x.read_at && !x.seen_at && Date.parse(x.created_at) > was) : [];
+    next.at[g] = Math.max(was, ...items.map(x => Date.parse(x.created_at) || 0));
+    newest = Math.max(newest, next.at[g]);
+    // for the badge: not opened yet and newer than your last look at the activity page
+    const since = visited();
+    const n = items.filter(x => !x.read_at && Date.parse(x.created_at) > since).length;
+    if (!fresh.length || looking(g)) return n;
+    if (fresh.length > 3) return say({ t: "many", group: g, n: fresh.length, path: g === "activity" ? "/activity" : "/activity?category=" + g }), n;
+    for (const x of fresh.reverse()) {
+      say({ t: "toast", group: g, tag: x.id, name: x.display_name || "", kind: x.kind, path: x.path, avatar: x.avatar_id ?? "", image: await pic(x.avatar_id) });
+    }
+    return n;
+  }
+
+  // something changed: update the counter, figure out what's new, write it down.
+  // notes live in localStorage, so stuff you missed while the app was off still shows up
+  async function sync(d) {
+    const counts = d.counts ?? await get("/notifications/summary");
+    me ??= (await get("/auth/me")).id;
+    mail = counts.messages | 0;
+    visit();
+    // nobody ever looked at activity on this account in the app: the site's own number, as before
+    if (!visited()) count(mail, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
+    if (told === "" || told === "out") hello().catch(() => {});
+    if (!online) friends().catch(() => {});
+    const key = "spaceten-desktop:" + me;
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(key)); } catch {}
+    const next = { chats: {}, at: { ...old?.at } };
+    const keep = [];
+    if (counts.messages || Object.keys(old?.chats ?? {}).length) {
+      keep.push(chats(old, next).catch(() => { next.chats = old?.chats ?? {}; }));
+    } else say({ t: "who", list: [], n: 0 });
+    const other = [];
+    for (const g of GROUPS) {
+      if (counts[g]) other.push(news(g, old, next).catch(() => counts[g] | 0));
+      else say({ t: "gone", group: g });
+    }
+    await Promise.all(keep);
+    const n = (await Promise.all(other)).reduce((s, n) => s + (n | 0), 0);
+    if (visited()) count(mail, n);
+    // you were looking at activity while this was on its way
+    visit();
+    localStorage.setItem(key, JSON.stringify(next));
+  }
+
+  // one at a time. while we're busy only the newest update matters, so the rest get dropped
+  let last = "", rev = "", wait = null, busy = false;
+  async function inbox(d) {
+    const s = JSON.stringify([d.revision, d.counts]);
+    if (s === last) return;
+    // something happened on the site: maybe a comment under what you're looking at
+    if (rev && d.revision && d.revision !== rev) setTimeout(() => fresh(true), 800);
+    rev = d.revision || rev;
+    last = s;
+    wait = d;
+    if (busy) return;
+    busy = true;
+    while (wait) {
+      const x = wait;
+      wait = null;
+      try { await sync(x); } catch {
+        // network hiccup or the site's busy. try again unless something newer showed up
+        last = "";
+        setTimeout(() => { if (!last) inbox(x); }, 15000);
+      }
+      await new Promise(r => setTimeout(r, 700));
+    }
+    busy = false;
+  }
+
+  // peek into the socket the site opens anyway. no extra connections, no extra load
+  let live = false;
+  const Base = window.WebSocket;
+  window.WebSocket = class WebSocket extends Base {
+    constructor(u, ...p) {
+      super(u, ...p);
+      if (new URL(this.url).pathname !== "/api/v1/chat/ws") return;
+      // new socket, could be a different account already
+      me = null;
+      rev = "";
+      told = "";
+      last = "";
+      live = true;
+      this.addEventListener("message", e => {
+        try {
+          const d = JSON.parse(e.data);
+          if (d.type === "inbox") inbox(d);
+        } catch {}
+      });
+    }
+  };
+
+  // the site got updated while we were asleep and the page died into a blank screen. in a browser you'd hit f5, but nobody's here to hit it
+  let blank = 0;
+  setInterval(() => {
+    const root = document.getElementById("root");
+    blank = root && !root.childElementCount ? blank + 1 : 0;
+    const was = +sessionStorage.getItem("spaceten-desktop:reload") || 0;
+    if (blank > 4 && Date.now() - was > 120000) {
+      sessionStorage.setItem("spaceten-desktop:reload", Date.now());
+      location.reload();
+    }
+  }, 4000);
+
+  // logged out, nothing to count
+  setInterval(() => {
+    if (!/^\/(login|signup|banned)/.test(location.pathname)) return;
+    live = false;
+    count(0, 0);
+    out();
+  }, 3000);
+})();

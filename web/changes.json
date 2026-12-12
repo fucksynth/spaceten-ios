@@ -1,0 +1,20 @@
+{
+  "1.0.0": {
+    "ru": [
+      "первая версия для iphone",
+      "вкладки снизу: домой, сообщения, активность, люди, ещё",
+      "строка «кто написал» и друзья в сети на главной",
+      "темы, своя тема и маркет плагинов — общий с версией для windows",
+      "уведомления, пока приложение открыто, и проверка в фоне, когда iphone разрешит",
+      "интерфейс обновляется сам, переустанавливать не надо"
+    ],
+    "en": [
+      "the first iphone version",
+      "tabs at the bottom: home, messages, activity, people, more",
+      "\"who wrote\" and friends online on the home page",
+      "themes, your own theme and the plugin market — the same one as on windows",
+      "notifications while the app is open, plus background checks when the iphone allows",
+      "the interface updates by itself, no reinstalling"
+    ]
+  }
+}

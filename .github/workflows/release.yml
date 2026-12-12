@@ -1,0 +1,44 @@
+# git tag -a v1.0.1 -m "what's up in one line" && git push origin v1.0.1
+# the tag is the interface version. the ipa version is MARKETING_VERSION in project.yml, bump it only when the swift side changed.
+# it makes a draft. once you publish it, everyone's interface updates by itself, so look twice
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: spaceten-ios
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: spaceten-ios
+      - uses: actions/checkout@v4
+        with:
+          repository: fucksynth/spaceten-web-desktop
+          path: spaceten-web-desktop
+      - run: python3 tools/pack.py "$TAG"
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: build
+        run: |
+          xcodebuild -project spaceten.xcodeproj -target spaceten -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 60
+          test -d build/Release-iphoneos/spaceten.app
+      - name: ipa and the rest
+        run: |
+          mkdir -p out/Payload && cp -R build/Release-iphoneos/spaceten.app out/Payload/
+          (cd out && zip -qry spaceten.ipa Payload && rm -rf Payload)
+          cp dist/web.json dist/web-bundle.json out/
+          python3 tools/altstore.py "$TAG" out/spaceten.ipa > out/altstore.json
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git for-each-ref --format='%(contents)' "refs/tags/$TAG" > "$RUNNER_TEMP/notes.txt"
+          gh release create "$TAG" out/* --title "${TAG#v} beta" --notes-file "$RUNNER_TEMP/notes.txt" --draft

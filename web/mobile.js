@@ -1,0 +1,717 @@
+// the phone app's own bits, right on the site's page: the bar on top, tabs at the bottom, who wrote, friends online,
+// and our pages (more, themes, plugins, settings, about, search). all of this comes with the bundle and updates by itself
+(() => {
+  if (window !== top || location.origin !== "{SITE}") return;
+  const st = window.__st;
+  if (!st || !window.__stios) return;
+  let S = window.__stios;
+  // the app icon for the hello page, 256px pixel art
+  const ICON = "{ICON}";
+  // the bars, once they're on the page
+  let built = false, top_, tabs, friends, newsBox;
+  const say = m => { try { window.webkit?.messageHandlers?.st?.postMessage(JSON.stringify(m)); } catch {} };
+
+  // ---------- words ----------
+  const W = {
+    ru: {
+      home: "домой", messages: "сообщения", activity: "активность", people: "люди", more: "ещё",
+      search: "поиск людей и переписок", cancel: "отмена", back: "назад", reload: "обновить",
+      wrote1: "новое сообщение", wroteN: "написали тебе", and: "и", andmore: "и ещё", online: "в сети",
+      me: "мой профиль", login: "войти", blog: "блог", bulletins: "бюллетени", forum: "форум", layouts: "лейауты", favs: "избранное",
+      account: "настройки аккаунта", help: "помощь", support: "поддержать сайт", logout: "выйти",
+      app: "программа", themes: "темы", plugins: "плагины", general: "общее", about: "о программе",
+      on: "включено", inmarket: "в маркете", all: "все", dark: "тёмные", light: "светлые", mine: "мои",
+      by: "от", own: "своя тема", own2: "8 цветов, видно сразу на сайте", newtheme: "новая тема", name: "название",
+      save: "сохранить", del: "удалить", findplugin: "найти плагин", installed: "установлены", install: "поставить",
+      loading: "качается…", failed: "не скачалось, ещё раз", nothing: "ничего не нашлось",
+      lang: "язык", friends: "друзья в сети", friends2: "ряд лиц на главной", keepup: "новое появляется само", keepup2: "списки на экране обновляются без перезагрузки",
+      notif: "уведомления", n_messages: "сообщения", n_activity: "лайки, комменты, заявки", n_follow: "записи тех, за кем следишь", n_bg: "проверять в фоне",
+      n_bg2: "iphone сам решает, когда: от ~15 минут до нескольких часов. уведомления могут приходить с опозданием",
+      n_off: "уведомления выключены в настройках iphone", n_open: "открыть настройки", n_ask: "разрешить уведомления",
+      n_nobg: "фоновое обновление выключено в настройках iphone, в фоне проверять не получится",
+      shell: "программа", bundle: "интерфейс", extras: "темы и плагины",
+      st_idle: "", st_checking: "проверяю…", st_fresh: "всё свежее. новое ставится само, когда ты ничего не печатаешь", st_ready: "новая версия скачана, встанет сама",
+      st_failed: "не получилось проверить, попробую позже", st_shell: "для нового интерфейса нужна новая версия программы",
+      check: "проверить сейчас", apply: "поставить сейчас",
+      newapp: "вышла программа", newapp2: "её нельзя поставить изнутри — обнови через altstore или sidestore, настройки и вход останутся",
+      altstore: "открыть altstore", sidestore: "открыть sidestore", page: "страница релиза",
+      whatsnew: "что нового", github: "github", channel: "канал в телеграме", donate: "поддержать", report: "отправить отчёт",
+      report2: "журнал ошибок файлом, перешли его в личку t.me/fucksynth", ok: "понятно",
+      hi: "привет!", hi1: "это spaceten в своём приложении: темы, плагины и строка «кто написал» прямо над сайтом.",
+      hi2: "новое прилетает само, переустанавливать почти никогда не надо.",
+      hibug: "клиент сделан одним человеком, баги бывают. нашёл — напиши", next: "дальше",
+      people_h: "люди", chats_h: "в переписках", short: "ещё пару букв", typing: "ищу…",
+    },
+    en: {
+      home: "home", messages: "messages", activity: "activity", people: "people", more: "more",
+      search: "search people and chats", cancel: "cancel", back: "back", reload: "reload",
+      wrote1: "new message", wroteN: "wrote to you", and: "and", andmore: "and", online: "online",
+      me: "my profile", login: "log in", blog: "blog", bulletins: "bulletins", forum: "forum", layouts: "layouts", favs: "favorites",
+      account: "account settings", help: "help", support: "support the site", logout: "log out",
+      app: "app", themes: "themes", plugins: "plugins", general: "general", about: "about",
+      on: "on", inmarket: "in the market", all: "all", dark: "dark", light: "light", mine: "mine",
+      by: "by", own: "your own theme", own2: "8 colors, you see it on the site right away", newtheme: "new theme", name: "name",
+      save: "save", del: "delete", findplugin: "find a plugin", installed: "installed", install: "install",
+      loading: "downloading…", failed: "didn't download, try again", nothing: "nothing found",
+      lang: "language", friends: "friends online", friends2: "a row of faces on the home page", keepup: "new stuff shows up by itself", keepup2: "lists on screen refresh without reloading",
+      notif: "notifications", n_messages: "messages", n_activity: "likes, comments, requests", n_follow: "posts from people you follow", n_bg: "check in the background",
+      n_bg2: "the iphone decides when: from ~15 minutes to a few hours. notifications may come late",
+      n_off: "notifications are off in the iphone settings", n_open: "open settings", n_ask: "allow notifications",
+      n_nobg: "background refresh is off in the iphone settings, background checks won't work",
+      shell: "app", bundle: "interface", extras: "themes and plugins",
+      st_idle: "", st_checking: "checking…", st_fresh: "all fresh. new stuff installs by itself when you're not typing", st_ready: "a new version is downloaded, it'll go in by itself",
+      st_failed: "couldn't check, will try later", st_shell: "the new interface needs a new version of the app",
+      check: "check now", apply: "install now",
+      newapp: "new app version", newapp2: "it can't install itself — update through altstore or sidestore, your settings and login stay",
+      altstore: "open altstore", sidestore: "open sidestore", page: "release page",
+      whatsnew: "what's new", github: "github", channel: "telegram channel", donate: "support", report: "send a report",
+      report2: "the error log as a file, send it to t.me/fucksynth", ok: "got it",
+      hi: "hi!", hi1: "this is spaceten in its own app: themes, plugins and \"who wrote\" right above the site.",
+      hi2: "new stuff arrives by itself, you almost never need to reinstall.",
+      hibug: "one person made this, bugs happen. found one? write to", next: "next",
+      people_h: "people", chats_h: "in chats", short: "a couple more letters", typing: "searching…",
+    },
+  };
+  const lang = () => S.settings?.lang || (/^ru/i.test(navigator.language) ? "ru" : "en");
+  const w = () => W[lang()] ?? W.en;
+  const loc = x => typeof x === "string" ? x : x?.[lang()] ?? x?.en ?? "";
+
+  const LINKS = {
+    github: "https://github.com/fucksynth/spaceten-ios",
+    releases: "https://github.com/fucksynth/spaceten-ios/releases/latest",
+    channel: "https://t.me/fucksynths",
+    donate: "https://new.donatepay.ru/donate/fucksynth",
+    bugs: "https://t.me/fucksynth",
+    altstore: "altstore://source?url=" + encodeURIComponent("https://github.com/fucksynth/spaceten-ios/releases/latest/download/altstore.json"),
+    sidestore: "sidestore://source?url=" + encodeURIComponent("https://github.com/fucksynth/spaceten-ios/releases/latest/download/altstore.json"),
+  };
+  // these make no sense without a keyboard and a big screen
+  const NOPE = new Set(["hotkeys", "wide"]);
+
+  // ---------- settings ----------
+  const set = () => (S.settings ??= {});
+  const save = () => say({ t: "set", settings: S.settings });
+  const notify = k => set().notify?.[k] !== false;
+
+  // ---------- themes ----------
+  const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
+  const DAY = { id: "day", name: { ru: "день", en: "day" }, author: "spaceten", bg: "#f3f3f3", card: "#ffffff", raised: "#ebebeb", line: "#d9d9d9", text: "#151515", muted: "#666666", accent: "#1751d5", link: "#1751d5", dark: false };
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const themes = () => [DAY, ...(S.index?.themes ?? []), ...(set().own ?? [])].filter(t => t?.id && KEYS.every(k => HEX.test(t[k] ?? "")));
+  const themeId = () => set().theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+  const current = () => themes().find(t => t.id === themeId()) ?? DAY;
+  const lum = h => {
+    const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+    return v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11;
+  };
+  let painted = "";
+  const colors = new CSSStyleSheet();
+  function paint(t = current()) {
+    // "day" is the site's own look, nothing to repaint
+    const p = t.id === "day" ? null : { ...t, dark: t.dark ?? lum(t.bg) < 0.5 };
+    st.theme(p);
+    const c = p ?? DAY;
+    // a sheet of its own: at document start there may be no <html> to hang the colors on yet
+    colors.replaceSync(":root{" + KEYS.map(k => `--stm-${k}:${c[k]}`).join(";") + "}");
+    const key = c.bg + (p?.dark ? 1 : 0);
+    if (key !== painted) say({ t: "theme", bg: c.bg, dark: !!p?.dark });
+    painted = key;
+  }
+
+  // ---------- tiny dom helper ----------
+  function el(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "style") e.setAttribute("style", v);
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else if (k in e && typeof v !== "string") e[k] = v;
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat(9)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return e;
+  }
+  const P = {
+    home: "M3 8.5 9 3.5l6 5V15h-4v-4H7v4H3z", messages: "M2.5 3.5h13v9H8l-3.5 3v-3h-2z", activity: "M4.5 12V8a4.5 4.5 0 0 1 9 0v4l1.5 1.5H3zM7.5 15.5h3",
+    people: "M6.5 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2 15v-1.5A3 3 0 0 1 5 10.5h3a3 3 0 0 1 3 3V15M12 4a2.3 2.3 0 0 1 0 4.4M13.5 10.8A3 3 0 0 1 16 13.6V15",
+    more: "M4 9h.01M9 9h.01M14 9h.01", blog: "M3.5 14.5 4 11.5 12 3.5 14.5 6 6.5 14zM10.5 5 13 7.5", bulletins: "M3 7v4h2.5L13 14.5v-11L5.5 7zM6 11l1 4",
+    forum: "M3 4.5h12M3 9h12M3 13.5h7", layouts: "M3 3.5h12v11H3zM3 7h12M7.5 7v7.5", favs: "M9 3l1.8 4 4.2.4-3.2 2.8 1 4.3L9 12.2 5.2 14.5l1-4.3L3 7.4 7.2 7z",
+    find: "M8 13A5 5 0 1 0 8 3a5 5 0 0 0 0 10zM11.7 11.7 15.5 15.5", again: "M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3", back: "M8 4 3 9l5 5M3.5 9H15",
+    brush: "M11 3.5l3.5 3.5-6 6H5v-3.5zM3 15.5h5", plug: "M6.5 2.5v4M11.5 2.5v4M4.5 6.5h9v3a4.5 4.5 0 0 1-9 0zM9 14v2", gear: "M3 5h7M14 5h1M3 13h1M8 13h7M10 3.2h4v3.6h-4zM4 11.2h4v3.6H4z",
+    info: "M9 15.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM9 8v4.5M9 5.5h.01", right: "M7 4l5 5-5 5", account: "M9 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 15.5a5.5 4 0 0 1 11 0",
+    help: "M9 15.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM7 7a2 2 0 1 1 2.5 1.9c-.4.2-.5.5-.5 1.1M9 12.5h.01", support: "M9 15 3.5 9.5A3 3 0 0 1 9 5.2a3 3 0 0 1 5.5 4.3z",
+    logout: "M7 3.5H3.5v11H7M11 6l3 3-3 3M14 9H7",
+  };
+  const icon = k => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 18 18");
+    s.setAttribute("class", "stm-i");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", P[k] ?? "");
+    s.append(p);
+    return s;
+  };
+  const face = (image, name, size = 28) => image
+    ? el("img", { class: "stm-ava", src: "data:image/png;base64," + image, alt: "", style: `width:${size}px;height:${size}px` })
+    : el("span", { class: "stm-ava", style: `width:${size}px;height:${size}px;font-size:${Math.round(size / 2.4)}px` }, (name || "?").trim().charAt(0).toUpperCase());
+  const media = (id, name, size = 34) => id && /^[0-9a-f-]{36}$/i.test(id)
+    ? el("img", { class: "stm-ava", src: "/api/v1/media/" + id, alt: "", loading: "lazy", style: `width:${size}px;height:${size}px` })
+    : face("", name, size);
+
+  // ---------- css ----------
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`
+:root{--stm-top:49px;--stm-bot:56px;--stm-bg:#f3f3f3;--stm-card:#fff;--stm-raised:#ebebeb;--stm-line:#d9d9d9;--stm-text:#151515;--stm-muted:#666;--stm-accent:#1751d5;--stm-link:#1751d5;-webkit-tap-highlight-color:transparent}
+html[data-stm-typing]{--stm-bot:0px}
+.site-navigation:not(:has(.has-theme-view)),.legacy-messenger>.messenger-topbar{display:none!important}
+body{padding-top:var(--stm-top)!important;padding-bottom:var(--stm-bot)!important}
+.messenger-wrapper{height:calc(100dvh - var(--stm-top) - var(--stm-bot))!important}
+html[data-stm-page] #root{display:none!important}
+#stm-top,#stm-tabs,#stm-page,#stm-friends{font:13px/1.35 Verdana,Geneva,sans-serif;color:var(--stm-text);text-align:left;letter-spacing:0;-webkit-user-select:none;user-select:none}
+#stm-top *,#stm-tabs *,#stm-page *,#stm-friends *{box-sizing:border-box;font:inherit;color:inherit;margin:0;letter-spacing:inherit;text-transform:none}
+#stm-top button,#stm-tabs button,#stm-page button,#stm-friends button{background:none;border:0;padding:0;border-radius:0;cursor:pointer;text-align:left;box-shadow:none;min-height:0;width:auto}
+#stm-page input{-webkit-user-select:text;user-select:text}
+.stm-i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:square;stroke-linejoin:miter}
+.stm-ava{display:inline-grid;place-items:center;flex:none;object-fit:cover;background:var(--stm-raised);color:var(--stm-muted);font-weight:bold}
+#stm-top{position:fixed;left:0;right:0;top:0;z-index:2147483000;background:var(--stm-bg);border-bottom:1px solid var(--stm-line)}
+#stm-top .bar{display:flex;align-items:center;gap:4px;height:48px;padding:0 8px}
+#stm-top .ib{width:40px;height:40px;display:grid;place-items:center;color:var(--stm-muted)}
+#stm-top .ib:disabled{opacity:.35}
+#stm-top .find{flex:1;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;background:var(--stm-card);border:1px solid var(--stm-line);color:var(--stm-muted);overflow:hidden;white-space:nowrap}
+#stm-top .find .stm-i{width:16px;height:16px}
+#stm-top .news{display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;background:var(--stm-card);border-top:1px solid var(--stm-line)}
+#stm-top .news[hidden]{display:none}
+#stm-top .news .faces{display:flex}
+#stm-top .news .faces .stm-ava{margin-left:-6px;border:2px solid var(--stm-card)}
+#stm-top .news .faces .stm-ava:first-child{margin-left:0}
+#stm-top .news .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-top .news b{color:var(--stm-link);font-weight:bold}
+#stm-top .news .stm-i{color:var(--stm-muted);width:16px;height:16px}
+#stm-tabs{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;height:56px;padding:6px 2px 4px;background:var(--stm-bg);border-top:1px solid var(--stm-line)}
+html[data-stm-typing] #stm-tabs{display:none}
+#stm-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--stm-muted);font-size:10px;position:relative}
+#stm-tabs button[aria-current=true]{color:var(--stm-text);font-weight:bold}
+#stm-tabs button[aria-current=true] .stm-i{color:var(--stm-link)}
+#stm-tabs .dot{position:absolute;top:-4px;left:50%;margin-left:5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--stm-accent);color:#fff!important;font:bold 10px/17px Verdana,sans-serif;text-align:center}
+#stm-tabs .dot[hidden]{display:none}
+#stm-friends{display:flex;gap:12px;padding:10px 12px 8px;overflow-x:auto;background:var(--stm-bg);border-bottom:1px solid var(--stm-line);scrollbar-width:none}
+#stm-friends[hidden]{display:none}
+#stm-friends button{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px;font-size:10px;color:var(--stm-muted);flex:none}
+#stm-friends button span:last-child{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stm-friends .pic{position:relative}
+#stm-friends .pic::after{content:"";position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:#43a047;border:2px solid var(--stm-bg)}
+#stm-friends .lbl{align-self:center;color:var(--stm-muted);font-size:10px;flex:none;writing-mode:vertical-rl;transform:rotate(180deg)}
+#stm-page{display:none;background:var(--stm-bg);min-height:calc(100dvh - var(--stm-top) - var(--stm-bot));padding-bottom:20px}
+html[data-stm-page] #stm-page{display:block}
+#stm-page h1{font-weight:bold;font-size:17px;padding:14px 16px 8px}
+#stm-page .grp{margin:6px 12px 14px;border:1px solid var(--stm-line);background:var(--stm-card)}
+#stm-page .gt{padding:12px 14px 4px;color:var(--stm-muted);font-size:11px}
+#stm-page .row{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border-top:1px solid var(--stm-line);width:100%}
+#stm-page .grp>.row:first-child,#stm-page .gt+.row{border-top:0}
+#stm-page .row>.s{flex:1;min-width:0}
+#stm-page .row small,#stm-page .note{display:block;color:var(--stm-muted);font-size:11px;margin-top:2px;line-height:1.4}
+#stm-page .row>.stm-i{color:var(--stm-muted)}
+#stm-page .note{padding:0 16px 10px}
+#stm-page .me{display:flex;align-items:center;gap:12px;padding:14px 16px;width:100%}
+#stm-page .me b{font-size:16px;font-weight:bold;display:block}
+#stm-page .me small{color:var(--stm-muted)}
+#stm-page .secs{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 12px 14px;border:1px solid var(--stm-line);background:var(--stm-card)}
+#stm-page .secs button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px;font-size:11px;text-align:center;border-right:1px solid var(--stm-line);border-bottom:1px solid var(--stm-line)}
+#stm-page .secs button:nth-child(3n){border-right:0}
+#stm-page .secs .stm-i{color:var(--stm-link)}
+#stm-page .sw{position:relative;width:46px;height:28px;border-radius:14px;background:var(--stm-line);flex:none;transition:background .15s}
+#stm-page .sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+#stm-page .sw[aria-checked=true]{background:var(--stm-accent)}
+#stm-page .sw[aria-checked=true]::after{left:21px}
+#stm-page .btn{display:inline-block;padding:7px 11px;border:1px solid var(--stm-link);color:var(--stm-link);font-size:12px;flex:none;text-align:center}
+#stm-page .btn.fill{background:var(--stm-accent);border-color:var(--stm-accent);color:#fff}
+#stm-page .btn.big{display:block;width:calc(100% - 32px);margin:0 16px;padding:13px;font-size:14px;font-weight:bold}
+#stm-page .btn:disabled{opacity:.5}
+#stm-page .chips{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}
+#stm-page .chips button{padding:4px 10px;border:1px solid var(--stm-line);color:var(--stm-muted);font-size:11px}
+#stm-page .chips button[aria-pressed=true]{border-color:var(--stm-link);color:var(--stm-link)}
+#stm-page .field{display:flex;align-items:center;gap:8px;margin:4px 12px 10px;height:40px;padding:0 10px;background:var(--stm-card);border:1px solid var(--stm-line);color:var(--stm-muted)}
+#stm-page .field input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--stm-text);font-size:16px;padding:0;height:38px;-webkit-appearance:none}
+#stm-page .field .stm-i{width:16px;height:16px}
+#stm-page .pal{display:grid;grid-template-columns:repeat(4,12px);grid-template-rows:12px 12px;border:1px solid var(--stm-line);flex:none}
+#stm-page .pal i{display:block}
+#stm-page .tick{color:var(--stm-link);font-weight:bold}
+#stm-page .plg{align-items:flex-start}
+#stm-page .plg b{font-weight:bold}
+#stm-page .plg .by{color:var(--stm-muted);font-size:10px;margin-top:4px}
+#stm-page .plg .err{color:#e0435a;font-size:11px;margin-top:4px}
+#stm-page .ver{display:flex;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--stm-line)}
+#stm-page .ver:first-child{border-top:0}
+#stm-page .ver span{color:var(--stm-muted)}
+#stm-page .state{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--stm-line);color:var(--stm-muted);font-size:11px}
+#stm-page .state::before{content:"";width:8px;height:8px;border-radius:50%;background:#43a047;flex:none;margin-top:3px}
+#stm-page .state.warn::before{background:#e0a82e}
+#stm-page .acts{display:flex;gap:8px;padding:0 14px 12px;flex-wrap:wrap}
+#stm-page .newapp{margin:0 12px 14px;padding:12px 14px;border:1px solid var(--stm-link);background:var(--stm-card)}
+#stm-page .newapp b{display:block;font-weight:bold;margin-bottom:4px}
+#stm-page .newapp small{display:block;color:var(--stm-muted);margin-bottom:10px;font-size:11px}
+#stm-page .newapp .acts{padding:0}
+#stm-page ul.log{margin:0;padding:8px 14px 12px 30px;list-style:disc;color:var(--stm-muted)}
+#stm-page ul.log li{margin:3px 0}
+#stm-page .colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px}
+#stm-page .colors label{display:flex;align-items:center;gap:8px;font-size:12px}
+#stm-page .colors input{width:34px;height:28px;border:1px solid var(--stm-line);padding:0;background:none}
+#stm-page .hello{display:flex;flex-direction:column;min-height:calc(100dvh - var(--stm-top) - var(--stm-bot) - 20px);padding:24px 0}
+#stm-page .hello img{width:84px;height:84px;margin:24px auto 18px;image-rendering:pixelated}
+#stm-page .hello h1{text-align:center;font-size:20px;padding:0 0 8px}
+#stm-page .hello p{color:var(--stm-muted);text-align:center;padding:0 24px 6px;line-height:1.5}
+#stm-page .seg{display:flex;margin:20px auto 0;border:1px solid var(--stm-line)}
+#stm-page .seg button{padding:8px 18px}
+#stm-page .seg button[aria-pressed=true]{background:var(--stm-accent);color:#fff}
+#stm-page .bug{margin:auto 16px 16px;padding:12px 14px;border:1px solid var(--stm-line);background:var(--stm-card);font-size:11px;color:var(--stm-muted)}
+#stm-page .bug a{color:var(--stm-link);font-weight:bold;text-decoration:none}
+#stm-page .hit{display:flex;gap:10px;align-items:center;padding:9px 16px;width:100%}
+#stm-page .hit .s{flex:1;min-width:0}
+#stm-page .hit b{font-weight:bold}
+#stm-page .hit small{display:block;color:var(--stm-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stm-page .hit mark{background:color-mix(in srgb,var(--stm-accent) 35%,transparent);color:inherit}
+#stm-page .msg{padding:6px 16px;color:var(--stm-muted);font-size:12px}
+`);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet, colors];
+
+  // ---------- what the site told us ----------
+  const news = { who: { list: [], n: 0 }, online: { list: [], n: 0 }, counts: { messages: 0, other: 0 }, me: null, at: location.pathname };
+  const hear = m => {
+    if (m.t === "who") news.who = m;
+    else if (m.t === "online") news.online = m;
+    else if (m.t === "counts") news.counts = m;
+    else if (m.t === "me") news.me = m.name ? m : null;
+    else if (m.t === "at") { news.at = m.path; }
+    else return;
+    if (built) bars();
+  };
+  for (const m of Object.values(window.__stmlast ?? {})) hear(m);
+  addEventListener("stm:say", e => hear(e.detail));
+
+  // ---------- going places ----------
+  const go = path => {
+    const done = () => window.__go?.(path);
+    if (page) leave(done);
+    else done();
+  };
+  const TABS = [["home", "/home"], ["messages", "/messenger"], ["activity", "/activity"], ["people", "/browse"], ["more", null]];
+  const tabOf = p => /^\/(home)?$/.test(p) ? "home" : /^\/messenger/.test(p) ? "messages" : /^\/activity/.test(p) ? "activity" : /^\/(browse|search|profile|friends)/.test(p) ? "people" : null;
+
+  // ---------- our pages ----------
+  // a page sits right where the site's content is. it gets its own history step, so swiping back closes it
+  let page = null, pageArg = null;
+  const host = () => document.getElementById("stm-page");
+  function open(name, arg) {
+    const fresh = page === null;
+    page = name;
+    pageArg = arg;
+    document.documentElement.setAttribute("data-stm-page", name);
+    if (fresh && !history.state?.stm) history.pushState({ ...(history.state ?? {}), stm: 1 }, "");
+    render();
+    scrollTo(0, 0);
+    bars();
+  }
+  function hide() {
+    page = null;
+    document.documentElement.removeAttribute("data-stm-page");
+    host()?.replaceChildren();
+    bars();
+  }
+  // leave the page the way you came: back through its history step
+  function leave(then) {
+    if (!page) return then?.();
+    if (!history.state?.stm) { hide(); return then?.(); }
+    let left = false;
+    const out = () => {
+      if (left) return;
+      left = true;
+      hide();
+      setTimeout(() => then?.(), 0);
+    };
+    addEventListener("popstate", out, { once: true });
+    setTimeout(out, 400);
+    history.back();
+  }
+  addEventListener("popstate", () => {
+    if (page && !history.state?.stm) hide();
+    else if (!page && history.state?.stm) open("more");
+  });
+  const sub = name => {
+    page = name;
+    pageArg = null;
+    document.documentElement.setAttribute("data-stm-page", name);
+    render();
+    scrollTo(0, 0);
+  };
+
+  // a theme of your own: a fresh one starts from the colors you have now
+  function edit(x) {
+    const c = current();
+    pageArg = x ? { ...x } : { id: "my-" + Date.now().toString(36), name: "", ...Object.fromEntries(KEYS.map(k => [k, c[k]])) };
+    page = "edit";
+    document.documentElement.setAttribute("data-stm-page", "edit");
+    render();
+    scrollTo(0, 0);
+  }
+
+  const sw = (on, f) => el("button", { class: "sw", role: "switch", "aria-checked": String(!!on), onclick: e => { const v = e.currentTarget.getAttribute("aria-checked") !== "true"; e.currentTarget.setAttribute("aria-checked", String(v)); f(v); } });
+  const row = (k, title, sub_, after, click) => el(click ? "button" : "div", { class: "row", onclick: click }, k && icon(k), el("div", { class: "s" }, title, sub_ && el("small", {}, sub_)), after ?? (click && icon("right")));
+  const backRow = to => el("button", { class: "row", style: "border-top:0;min-height:40px", onclick: () => sub(to) }, icon("back"), el("div", { class: "s" }, w().back));
+
+  function render() {
+    const h = host();
+    if (!h) return;
+    const f = PAGES[page];
+    h.replaceChildren(...(f ? [f()].flat().filter(x => x && x.nodeType) : []));
+  }
+
+  const PAGES = {
+    more() {
+      const t = w(), me = news.me, on = Object.keys(S.plugins ?? {}).length;
+      const all = (S.index?.plugins ?? []).filter(p => !NOPE.has(p.id)).length;
+      return [
+        el("button", { class: "me", onclick: () => go(me?.path || "/login") },
+          me ? face(me.image, me.name, 56) : face("", "?", 56),
+          el("div", { style: "flex:1;min-width:0" }, el("b", {}, me?.name || t.login), me && el("small", {}, t.me))),
+        el("div", { class: "secs" }, ...[["blog", "/blog"], ["bulletins", "/bulletins"], ["forum", "/forum"], ["layouts", "/layouts"], ["favs", "/favs"], ["account", "/settings"]]
+          .map(([k, p]) => el("button", { onclick: () => go(p) }, icon(k), el("span", {}, t[k])))),
+        el("div", { class: "grp" }, el("div", { class: "gt" }, t.app),
+          row("brush", t.themes, loc(current().name), null, () => sub("themes")),
+          row("plug", t.plugins, `${on} ${t.on} · ${all} ${t.inmarket}`, null, () => sub("plugins")),
+          row("gear", t.general, `${t.lang}, ${t.notif}, ${t.friends}`, null, () => sub("general")),
+          row("info", t.about, `${S.shell} · ${t.bundle} ${S.bundle?.version ?? ""}`, null, () => sub("about"))),
+        el("div", { class: "grp" },
+          row("help", t.help, null, null, () => go("/help")),
+          row("support", t.support, null, null, () => go("/support")),
+          me && row("logout", t.logout, null, null, () => { leave(() => { location.href = "/logout"; }); })),
+      ];
+    },
+
+    themes() {
+      const t = w(), id = themeId();
+      const kind = pageArg ?? "all";
+      const list = themes().filter(x => kind === "all" || (kind === "mine" ? x.id.startsWith("my-") : kind === "dark" ? (x.dark ?? lum(x.bg) < 0.5) : !(x.dark ?? lum(x.bg) < 0.5)));
+      const pal = x => el("span", { class: "pal" }, KEYS.map(k => el("i", { style: "background:" + x[k] })));
+      return [
+        backRow("more"), el("h1", {}, t.themes),
+        el("div", { class: "chips" }, ["all", "dark", "light", "mine"].map(k => el("button", { "aria-pressed": String(k === kind), onclick: () => { pageArg = k; render(); } }, t[k]))),
+        el("div", { class: "grp" }, list.map(x => el("button", {
+          class: "row", onclick: () => { set().theme = x.id; save(); paint(); render(); },
+        }, pal(x), el("div", { class: "s" }, loc(x.name), el("small", {}, x.id.startsWith("my-") ? t.mine : `${t.by} ${x.author || "fucksynth"}`)),
+        x.id === id ? el("span", { class: "tick" }, "✓") : x.id.startsWith("my-") ? el("span", { class: "btn", onclick: e => { e.stopPropagation(); edit(x); } }, "✎") : null))),
+        el("div", { class: "grp" }, row("brush", t.own, t.own2, null, () => edit(null))),
+      ];
+    },
+
+    edit() {
+      const t = w(), x = pageArg;
+      const box = el("input", { value: x.name, maxLength: 40, oninput: e => { x.name = e.target.value; } });
+      const live = () => paint({ ...x, dark: lum(x.bg) < 0.5 });
+      return [
+        el("button", { class: "row", style: "border-top:0;min-height:40px", onclick: () => { paint(); sub("themes"); } }, icon("back"), el("div", { class: "s" }, w().back)),
+        el("h1", {}, x.id.startsWith("my-") && (set().own ?? []).some(o => o.id === x.id) ? x.name : t.newtheme),
+        el("div", { class: "field" }, el("span", {}, t.name), box),
+        el("div", { class: "grp" }, el("div", { class: "colors" }, KEYS.map(k => el("label", {},
+          el("input", { type: "color", value: x[k], oninput: e => { x[k] = e.target.value.toLowerCase(); live(); } }), k)))),
+        el("div", { class: "acts" },
+          el("button", { class: "btn fill", onclick: () => {
+            const own = (set().own ?? []).filter(o => o.id !== x.id);
+            own.push({ id: x.id, name: (x.name || t.own).trim().slice(0, 40), ...Object.fromEntries(KEYS.map(k => [k, x[k]])), dark: lum(x.bg) < 0.5 });
+            set().own = own;
+            set().theme = x.id;
+            save(); paint(); sub("themes");
+          } }, t.save),
+          (set().own ?? []).some(o => o.id === x.id) && el("button", { class: "btn", onclick: () => {
+            set().own = (set().own ?? []).filter(o => o.id !== x.id);
+            if (set().theme === x.id) delete set().theme;
+            save(); paint(); sub("themes");
+          } }, t.del)),
+      ];
+    },
+
+    plugins() {
+      const t = w(), q = (pageArg?.q ?? "").toLowerCase(), tag = pageArg?.tag ?? "";
+      const all = (S.index?.plugins ?? []).filter(p => !NOPE.has(p.id));
+      const tags = [...new Set(all.flatMap(p => p.tags?.[lang()] ?? p.tags?.en ?? []))].slice(0, 6);
+      const on = S.plugins ?? {}, busy = S.busy ?? {};
+      const list = all.filter(p => (!tag || (tag === "_on" ? on[p.id] : (p.tags?.[lang()] ?? p.tags?.en ?? []).includes(tag)))
+        && (!q || (loc(p.name) + " " + loc(p.about)).toLowerCase().includes(q)));
+      const field = el("input", { type: "search", placeholder: t.findplugin, value: pageArg?.q ?? "", oninput: e => { pageArg = { ...pageArg, q: e.target.value }; list2(); } });
+      const box = el("div", { class: "grp" });
+      const list2 = () => {
+        const q2 = (pageArg?.q ?? "").toLowerCase();
+        const l = list.filter(p => !q2 || (loc(p.name) + " " + loc(p.about) + " " + loc(p.more)).toLowerCase().includes(q2));
+        box.replaceChildren(...(l.length ? l : [null]).map(p => p ? el("div", { class: "row plg" },
+          el("div", { class: "s" }, el("b", {}, loc(p.name)), el("small", {}, loc(p.about)),
+            el("div", { class: "by" }, [p.author || "fucksynth", p.version].filter(Boolean).join(" · ")),
+            busy[p.id] === "failed" && el("div", { class: "err" }, t.failed)),
+          busy[p.id] === "loading" ? el("span", { class: "btn" }, t.loading)
+            : on[p.id] ? sw(true, v => plugin(p.id, v))
+            : el("button", { class: "btn", onclick: () => plugin(p.id, true) }, t.install))
+          : el("div", { class: "msg" }, t.nothing)));
+      };
+      list2();
+      return [
+        backRow("more"), el("h1", {}, t.plugins),
+        el("div", { class: "field" }, icon("find"), field),
+        el("div", { class: "chips" }, [["", t.all], ["_on", t.installed], ...tags.map(x => [x, x])].map(([k, n]) => el("button", { "aria-pressed": String(k === tag), onclick: () => { pageArg = { ...pageArg, tag: k }; render(); } }, n))),
+        box,
+      ];
+    },
+
+    general() {
+      const t = w(), s = set();
+      const n = k => sw(notify(k), v => {
+        s.notify = { ...s.notify, [k]: v };
+        save();
+        if (v && S.perm !== "granted") say({ t: "ask" });
+      });
+      return [
+        backRow("more"), el("h1", {}, t.general),
+        el("div", { class: "grp" }, row(null, t.lang, null, el("div", { class: "seg", style: "margin:0" }, ["ru", "en"].map(l => el("button", {
+          "aria-pressed": String(lang() === l), onclick: () => { s.lang = l; save(); window.__sttr_set?.(l); render(); bars(); },
+        }, l === "ru" ? "русский" : "english"))))),
+        el("div", { class: "grp" },
+          row(null, t.friends, t.friends2, sw(s.friends !== false, v => { s.friends = v; st.friends = v; save(); if (v) st.friendsNow?.(); bars(); })),
+          row(null, t.keepup, t.keepup2, sw(s.keepup !== false, v => { s.keepup = v; st.keepup = v; save(); }))),
+        el("div", { class: "gt", style: "padding:4px 16px" }, t.notif),
+        S.perm === "denied" && el("div", { class: "grp" }, row(null, t.n_off, null, el("button", { class: "btn", onclick: () => say({ t: "open", url: "app-settings:" }) }, t.n_open))),
+        S.perm === "unknown" && el("div", { class: "grp" }, row(null, t.n_ask, null, el("button", { class: "btn fill", onclick: () => say({ t: "ask" }) }, t.n_ask))),
+        el("div", { class: "grp" },
+          row(null, t.n_messages, null, n("messages")),
+          row(null, t.n_activity, null, n("activity")),
+          row(null, t.n_follow, null, n("follow")),
+          row(null, t.n_bg, t.n_bg2, n("background"))),
+        S.bg === false && el("p", { class: "note" }, t.n_nobg),
+      ];
+    },
+
+    about() {
+      const t = w(), u = S.update ?? {}, b = S.bundle ?? {};
+      const status = u.status && t["st_" + u.status];
+      const notes = b.changes?.[b.version]?.[lang()] ?? b.changes?.[b.version]?.en ?? [];
+      return [
+        backRow("more"), el("h1", {}, t.about),
+        el("div", { class: "grp" },
+          el("div", { class: "ver" }, t.shell, el("span", {}, S.shell)),
+          el("div", { class: "ver" }, t.bundle, el("span", {}, b.version ?? "")),
+          el("div", { class: "ver" }, t.extras, el("span", {}, "github · " + (S.index?.rev ? new Date(S.index.rev * 1000).toLocaleDateString(lang()) : ""))),
+          status && el("div", { class: "state" + (["failed", "shell", "ready"].includes(u.status) ? " warn" : "") }, status + (u.next && u.status !== "fresh" ? ` (${u.next})` : "")),
+          el("div", { class: "acts" },
+            el("button", { class: "btn", disabled: u.status === "checking", onclick: () => say({ t: "update" }) }, t.check),
+            u.status === "ready" && el("button", { class: "btn fill", onclick: () => say({ t: "apply" }) }, t.apply))),
+        S.app && S.app !== S.shell && el("div", { class: "newapp" }, el("b", {}, `${t.newapp} ${S.app}`), el("small", {}, t.newapp2),
+          el("div", { class: "acts" },
+            el("button", { class: "btn fill", onclick: () => say({ t: "open", url: LINKS.altstore }) }, t.altstore),
+            el("button", { class: "btn", onclick: () => say({ t: "open", url: LINKS.sidestore }) }, t.sidestore),
+            el("button", { class: "btn", onclick: () => say({ t: "open", url: LINKS.releases }) }, t.page))),
+        notes.length && el("div", { class: "grp" }, el("div", { class: "gt" }, `${t.whatsnew} · ${b.version}`), el("ul", { class: "log" }, notes.map(x => el("li", {}, x)))),
+        el("div", { class: "grp" },
+          row(null, t.report, t.report2, null, () => say({ t: "report" })),
+          row(null, t.github, null, null, () => say({ t: "open", url: LINKS.github })),
+          row(null, t.channel, null, null, () => say({ t: "open", url: LINKS.channel })),
+          row(null, t.donate, null, null, () => say({ t: "open", url: LINKS.donate }))),
+      ];
+    },
+
+    news() {
+      const t = w(), b = S.bundle ?? {};
+      const notes = b.changes?.[b.version]?.[lang()] ?? b.changes?.[b.version]?.en ?? [];
+      return [
+        el("h1", {}, `${t.whatsnew} · ${b.version}`),
+        el("div", { class: "grp" }, el("ul", { class: "log" }, notes.map(x => el("li", {}, x)))),
+        el("button", { class: "btn fill big", onclick: () => { set().seen = b.version; save(); leave(); } }, t.ok),
+      ];
+    },
+
+    hello() {
+      const t = w(), s = set();
+      return el("div", { class: "hello" },
+        el("img", { src: ICON, alt: "" }),
+        el("h1", {}, t.hi), el("p", {}, t.hi1), el("p", {}, t.hi2),
+        el("div", { class: "seg" }, ["ru", "en"].map(l => el("button", {
+          "aria-pressed": String(lang() === l), onclick: () => { s.lang = l; save(); window.__sttr_set?.(l); render(); bars(); },
+        }, l === "ru" ? "русский" : "english"))),
+        S.perm === "unknown" && el("button", { class: "btn", style: "margin:16px auto 0", onclick: () => say({ t: "ask" }) }, t.n_ask),
+        el("div", { class: "bug" }, t.hibug + " ", el("a", { href: "#", onclick: e => { e.preventDefault(); say({ t: "open", url: LINKS.bugs }); } }, "t.me/fucksynth")),
+        el("button", { class: "btn fill big", onclick: () => { s.hello = true; s.seen = S.bundle?.version; save(); leave(); } }, t.next));
+    },
+
+    search() {
+      const t = w();
+      const box = el("input", { type: "search", placeholder: t.search, enterkeyhint: "search", autocomplete: "off", oninput: e => hunt(e.target.value.trim()) });
+      const out = el("div", {});
+      found = out;
+      setTimeout(() => box.focus(), 50);
+      return [
+        el("div", { class: "field", style: "margin-top:10px" }, icon("find"), box, el("button", { style: "color:var(--stm-link)", onclick: () => leave() }, t.cancel)),
+        out,
+      ];
+    },
+  };
+
+  // ---------- search: people by name, and your chats by text ----------
+  let found = null, asked = 0, convs = null, convsAt = 0;
+  const mark = (text, q) => {
+    const i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return text;
+    const from = Math.max(0, i - 24);
+    return [from ? "…" : "", text.slice(from, i), el("mark", {}, text.slice(i, i + q.length)), text.slice(i + q.length, i + q.length + 60)];
+  };
+  async function hunt(q) {
+    const turn = ++asked, t = w();
+    if (!found) return;
+    if (q.length < 2) return found.replaceChildren(q ? el("div", { class: "msg" }, t.short) : "");
+    found.replaceChildren(el("div", { class: "msg" }, t.typing));
+    await new Promise(r => setTimeout(r, 300));
+    if (turn !== asked) return;
+    let people = [];
+    try { people = await st.get("/people?" + new URLSearchParams({ q, limit: 12 })); } catch {}
+    if (turn !== asked) return;
+    const hits = [];
+    const show = () => {
+      if (turn !== asked || !found) return;
+      found.replaceChildren(
+        el("div", { class: "gt" }, t.people_h),
+        ...(Array.isArray(people) && people.length ? people.map(p => el("button", { class: "hit", onclick: () => go("/profile/" + encodeURIComponent(p.username)) },
+          media(p.avatar_id, p.display_name || p.username), el("div", { class: "s" }, el("b", {}, p.display_name || p.username), el("small", {}, "@" + p.username))))
+          : [el("div", { class: "msg" }, t.nothing)]),
+        el("div", { class: "gt" }, t.chats_h),
+        ...(hits.length ? hits.map(([c, m]) => el("button", { class: "hit", onclick: () => go("/messenger/" + c.id) },
+          media(c.avatar_id, c.display_name || c.username), el("div", { class: "s" }, el("b", {}, c.display_name || c.username), el("small", {}, mark(m.body, q)))))
+          : [el("div", { class: "msg" }, t.nothing)]));
+    };
+    show();
+    // the chat list barely changes while you type
+    if (!convs || Date.now() - convsAt > 60000) {
+      try { convs = (await st.get("/chat/conversations")).slice(0, 60); convsAt = Date.now(); } catch { convs = []; }
+    }
+    let next = 0;
+    const one = async () => {
+      while (next < convs.length && turn === asked) {
+        const c = convs[next++];
+        try {
+          const d = await st.get("/chat/conversations/" + c.id + "/messages?" + new URLSearchParams({ q }));
+          for (const m of (d.messages ?? []).filter(m => !m.deleted_at && m.body).slice(-2).reverse()) hits.push([c, m]);
+          show();
+        } catch {}
+      }
+    };
+    await Promise.all([one(), one(), one()]);
+  }
+
+  function plugin(id, on) {
+    if (on) {
+      S.busy = { ...S.busy, [id]: "loading" };
+      say({ t: "plugin", do: "on", id });
+    } else {
+      st.off(id);
+      const p = { ...S.plugins };
+      delete p[id];
+      S.plugins = p;
+      say({ t: "plugin", do: "off", id });
+    }
+    if (page === "plugins") render();
+  }
+
+  // ---------- the bars ----------
+  function build() {
+    if (built || !document.body) return;
+    built = true;
+    const t = w();
+    newsBox = el("button", { class: "news", hidden: true, onclick: () => go(news.who.n === 1 && news.who.list[0]?.path || "/messenger") });
+    top_ = el("div", { id: "stm-top" },
+      el("div", { class: "bar" },
+        el("button", { class: "ib", "aria-label": t.back, onclick: () => page ? leave() : window.__nav?.(-1) }, icon("back")),
+        el("button", { class: "find", onclick: () => page === "search" ? null : open("search") }, icon("find"), el("span", {}, t.search)),
+        el("button", { class: "ib", "aria-label": t.reload, onclick: () => page ? render() : window.__nav?.(0) }, icon("again"))),
+      newsBox);
+    tabs = el("nav", { id: "stm-tabs" }, TABS.map(([k, p]) => el("button", {
+      "data-k": k,
+      onclick: () => {
+        if (!p) return page === "more" ? leave() : page ? sub("more") : open("more");
+        if (page) return leave(() => { if (location.pathname !== p) window.__go?.(p); });
+        if (location.pathname === p) return scrollTo({ top: 0, behavior: "smooth" });
+        window.__go?.(p);
+      },
+    }, icon(k), el("span", {}, t[k]), el("span", { class: "dot", hidden: true }))));
+    friends = el("div", { id: "stm-friends", hidden: true });
+    document.body.append(top_, tabs, el("div", { id: "stm-page" }));
+    const root = document.getElementById("root");
+    root ? root.before(friends) : document.body.prepend(friends);
+    // the bar on top grows when "who wrote" shows up, the page moves down with it
+    new ResizeObserver(() => document.documentElement.style.setProperty("--stm-top", top_.offsetHeight + "px")).observe(top_);
+    bars();
+    if (!set().hello) open("hello");
+    else if (S.bundle?.version && set().seen !== S.bundle.version) {
+      if ((S.bundle.changes?.[S.bundle.version]?.[lang()] ?? []).length) open("news");
+      else { set().seen = S.bundle.version; save(); }
+    }
+    say({ t: "ready", v: S.bundle?.version });
+  }
+
+  function bars() {
+    if (!built) return;
+    const t = w(), path = news.at || location.pathname, here = page ? "more" : tabOf(path);
+    for (const b of tabs.children) {
+      const k = b.dataset.k;
+      b.setAttribute("aria-current", String(k === here));
+      b.children[1].textContent = t[k];
+      const n = k === "messages" ? news.counts.messages : k === "activity" ? news.counts.other : 0;
+      const dot = b.querySelector(".dot");
+      dot.hidden = !n;
+      dot.textContent = n > 99 ? "99+" : String(n);
+    }
+    top_.querySelector(".find span").textContent = t.search;
+    // who wrote: not when you're in the messenger already
+    const who = news.who, show = who.n > 0 && !/^\/messenger/.test(path) && page !== "hello";
+    newsBox.hidden = !show;
+    if (show) {
+      const names = who.list.map(x => x.name), rest = Math.max(0, who.n - names.length);
+      const text = names.length === 1 ? (rest ? `${names[0]} ${t.andmore} ${rest}` : names[0])
+        : rest ? `${names[0]}, ${names[1]} ${t.andmore} ${rest}` : `${names[0]} ${t.and} ${names[1]}`;
+      newsBox.replaceChildren(el("span", { class: "faces" }, who.list.map(x => face(x.image, x.name, 26))),
+        el("span", { class: "t" }, el("b", {}, text), " ", who.n > 1 ? t.wroteN : t.wrote1), icon("right"));
+    }
+    // friends online, on the home page only
+    const on = news.online, home = /^\/(home)?$/.test(path) && !page && set().friends !== false && on.list.length > 0;
+    friends.hidden = !home;
+    if (home) {
+      friends.replaceChildren(el("span", { class: "lbl" }, `${t.online}: ${on.n}`), ...on.list.map(p => el("button", { onclick: () => go(p.path) },
+        el("span", { class: "pic" }, face(p.image, p.name, 44)), el("span", {}, p.name))));
+    }
+  }
+
+  // the keyboard is up: the tabs step aside, there's no room for them
+  const typing = n => n && (n.isContentEditable || n.tagName === "TEXTAREA" || (n.tagName === "INPUT" && !/^(checkbox|radio|range|color|file|button|submit)$/.test(n.type)));
+  addEventListener("focusin", e => { if (typing(e.target)) document.documentElement.setAttribute("data-stm-typing", ""); });
+  addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) document.documentElement.removeAttribute("data-stm-typing"); }, 50));
+
+  // ---------- talking to the app ----------
+  Object.defineProperty(window, "__stm", {
+    value: {
+      // fresh state from the app: settings, market, update status
+      state(next) {
+        S = { ...S, ...next };
+        paint();
+        if (page) render();
+        bars();
+      },
+      go: p => go(p),
+      // run a plugin the app just downloaded
+      run(id) {
+        S.busy = { ...S.busy };
+        delete S.busy[id];
+        if (page === "plugins") render();
+      },
+    },
+  });
+
+  st.keepup = set().keepup !== false;
+  st.friends = set().friends !== false;
+  paint();
+  const ready = () => { if (document.body) build(); };
+  if (document.body) build();
+  else addEventListener("DOMContentLoaded", ready, { once: true });
+})();
