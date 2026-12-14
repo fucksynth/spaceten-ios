@@ -7,6 +7,8 @@
   const css = `
 #root .container>footer,#root footer:has(.footer-links){display:none!important}
 #root main{box-sizing:border-box;max-width:100%}
+#root .messenger-filter-option{display:inline-flex!important;align-items:center;gap:8px;padding:6px 12px!important;min-width:0;max-width:100%;word-break:normal!important;overflow-wrap:normal!important;white-space:nowrap}
+#root .messenger-filter-option svg{width:30px!important;height:30px!important;flex:none}
 #root main.main-content,#root main.layouts-shell,#root main.legacy-settings{padding:14px 14px 28px!important;margin:0!important;width:auto!important}
 #root img,#root video,#root iframe{max-width:100%}
 #root table{max-width:100%}

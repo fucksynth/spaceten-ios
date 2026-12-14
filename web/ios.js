@@ -134,6 +134,53 @@
   new MutationObserver(vp).observe(document, { childList: true, subtree: true });
   vp();
 
+  // the site draws its icons from an svg file through <use href="/…/x.svg#name">. those icons are made of gradients and
+  // filters, and safari won't paint gradients that live in another file: the buttons come out empty. so the file goes
+  // into the page itself, once, and the icons point at the copy inside
+  {
+    const sprites = new Map();
+    const PFX = "stms-";
+    const sprite = url => {
+      if (!sprites.has(url)) sprites.set(url, fetch(url, { credentials: "same-origin" }).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => {
+        const tag = PFX + sprites.size + "-";
+        // every id gets our prefix, and so does everything that points at one
+        t = t.replace(/(\s)id="([^"]+)"/g, (_, sp, x) => `${sp}id="${tag}${x}"`)
+          .replace(/url\(#([^)]+)\)/g, (_, x) => `url(#${tag}${x})`)
+          .replace(/((?:xlink:)?href)="#([^"]+)"/g, (_, h, x) => `${h}="#${tag}${x}"`);
+        const doc = new DOMParser().parseFromString(t, "image/svg+xml");
+        const src = doc.documentElement;
+        if (!src || src.nodeName !== "svg") throw Error("not svg");
+        src.querySelectorAll("script,foreignObject").forEach(n => n.remove());
+        const box = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        box.setAttribute("aria-hidden", "true");
+        box.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none");
+        box.append(...[...src.childNodes].map(n => document.importNode(n, true)));
+        (document.body ?? document.documentElement).prepend(box);
+        return tag;
+      }));
+      return sprites.get(url);
+    };
+    const fix = u => {
+      const h = u.getAttribute("href") ?? u.getAttribute("xlink:href") ?? "";
+      const m = /^(\/[^#?]*\.svg)#(.+)$/.exec(h);
+      if (!m) return;
+      sprite(m[1]).then(tag => {
+        // react may have changed it meanwhile: only touch it if it still points where it did
+        if ((u.getAttribute("href") ?? u.getAttribute("xlink:href")) !== h) return;
+        u.setAttribute("href", "#" + tag + m[2]);
+        u.removeAttribute("xlink:href");
+      }).catch(() => {});
+    };
+    const scan = n => n.nodeName === "use" ? fix(n) : n.querySelectorAll?.("use").forEach(fix);
+    new MutationObserver(list => {
+      for (const r of list) {
+        if (r.type === "attributes") fix(r.target);
+        else for (const n of r.addedNodes) if (n.nodeType === 1) scan(n);
+      }
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "xlink:href"] });
+    document.querySelectorAll("use").forEach(fix);
+  }
+
   // page errors go to the app's log, the report button sends them along. no page addresses, they have names in them
   let n = 0;
   const log = text => { if (n++ < 40) send(JSON.stringify({ t: "log", text: String(text).slice(0, 400) })); };
