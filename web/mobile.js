@@ -50,7 +50,7 @@
       h_empty: "друзья пока ничего не писали", h_support: "помогите оплатить работу сайта", h_fail: "не получилось, попробуй ещё раз",
       k_watch: "слежу за обсуждениями", k_watch2: "нажми колокольчик в записи или теме — новые ответы будут видны здесь, а приложение напомнит о них уведомлением", k_none: "пока ни за чем не следишь", k_new: ["новый ответ", "новых ответа", "новых ответов"], k_rep: ["ответ", "ответа", "ответов"],
       k_saved: "сохранённое", k_saved2: "записи, которые читаются даже без сети. сохранить — закладка под записью", k_none2: "пока ничего не сохранено",
-      k_blog: "блог", s_online: "в сети", s_new: "новые", s_all: "все", p_phone: "профили под телефон", p_phone2: "выключи — профили всегда будут открываться как на сайте, со своим оформлением",
+      k_blog: "блог", s_online: "в сети", s_new: "новые", s_all: "все", s_mood: "настроение", s_add: "добавить статус", s_status: "статус", s_title: "статус и настроение", b_title: "перенос", b_out: "сохранить всё в файл", b_in: "загрузить из файла", b_note: "настройки, темы, плагины, заметки, закладки и стикеры. файл подходит и для версии на компьютере. входа в аккаунт в нём нет, но есть твои заметки, так что чужим его не отдавай", p_phone: "профили под телефон", p_phone2: "выключи — профили всегда будут открываться как на сайте, со своим оформлением",
       search_t: "поиск", me_t: "ты", f_friends: "друзья", f_all: "всё", f_blog: "блоги", f_forum: "форум", f_wait: "загружаю…",
       f_nofriends: "друзья пока ничего не писали", f_seeall: "смотреть всё", f_fail: "не загрузилось, потяни ещё раз",
       c_title: "создать", c_blog: "запись в блог", c_blog2: "длинный текст, остаётся навсегда", c_bull: "бюллетень", c_bull2: "видят друзья, исчезнет через 10 дней",
@@ -98,7 +98,7 @@
       h_empty: "your friends haven't posted yet", h_support: "help pay for the site", h_fail: "didn't work, try again",
       k_watch: "threads i watch", k_watch2: "tap the bell under a post or topic — new replies show up here, and the app tells you with a notification", k_none: "not watching anything yet", k_new: ["new reply", "new replies", "new replies"], k_rep: ["reply", "replies", "replies"],
       k_saved: "saved", k_saved2: "posts you can read without a connection. save one with the bookmark under it", k_none2: "nothing saved yet",
-      k_blog: "blog", s_online: "online", s_new: "new", s_all: "everyone", p_phone: "phone-friendly profiles", p_phone2: "turn off to always open profiles as on the site, with their own look",
+      k_blog: "blog", s_online: "online", s_new: "new", s_all: "everyone", s_mood: "mood", s_add: "add a status", s_status: "status", s_title: "status and mood", b_title: "moving", b_out: "save everything to a file", b_in: "load from a file", b_note: "settings, themes, plugins, notes, bookmarks and stickers. the file fits the windows app too. your login isn't in it, but your notes are, so don't hand it to anyone", p_phone: "phone-friendly profiles", p_phone2: "turn off to always open profiles as on the site, with their own look",
       search_t: "search", me_t: "you", f_friends: "friends", f_all: "all", f_blog: "blogs", f_forum: "forum", f_wait: "loading…",
       f_nofriends: "your friends haven't posted yet", f_seeall: "see everything", f_fail: "didn't load, try again",
       c_title: "create", c_blog: "blog post", c_blog2: "long text, stays forever", c_bull: "bulletin", c_bull2: "friends see it, gone in 10 days",
@@ -150,7 +150,7 @@
     st.theme(p);
     const c = p ?? DAY;
     // a sheet of its own: at document start there may be no <html> to hang the colors on yet
-    colors.replaceSync(":root{" + KEYS.map(k => `--stm-${k}:${c[k]}`).join(";") + "}");
+    colors.replaceSync(":root{" + KEYS.map(k => `--stm-${k}:${c[k]}`).join(";") + `;--stm-on:${lum(c.accent) > .6 ? "#111" : "#fff"}}`);
     const key = c.bg + (p?.dark ? 1 : 0);
     if (key !== painted) say({ t: "theme", bg: c.bg, dark: !!p?.dark });
     painted = key;
@@ -301,6 +301,9 @@ html[data-stm-page] #stm-page{display:block}
 #stm-page .me{display:flex;align-items:center;gap:14px;padding:16px 16px 18px;width:100%}
 #stm-page .me .stm-ava{border-radius:50%}
 #stm-page .me .s{flex:1;min-width:0}
+#stm-page .stline{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:-6px 16px 16px;padding:11px 14px;border-radius:14px;background:var(--stm-raised);font-size:15px;overflow-wrap:anywhere}
+#stm-page .stline span{flex:1;min-width:0}
+#stm-page .stline .stm-i{width:18px;height:18px;color:var(--stm-muted)}
 #stm-page .me b{font-size:20px;font-weight:800;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-page .me small{color:var(--stm-muted)}
 #stm-page .secs{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 16px 18px;border:1px solid var(--stm-line);border-radius:12px;overflow:hidden;background:var(--stm-card)}
@@ -577,6 +580,8 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
           el("button", { onclick: () => go(me?.path || "/login") }, pr ? media(pr.avatar_id, name, 64) : face(me?.image, name, 64)),
           el("button", { class: "s", onclick: () => go(me?.path || "/login") }, el("b", {}, name), nums && el("small", {}, nums)),
           me && el("button", { class: "stm-btn o", onclick: () => go("/edit_profile") }, t.me_edit)),
+        me && H && window.__stmUi && el("button", { class: "stline", onclick: () => status() },
+          el("span", {}, [pr?.status, pr?.mood && `${t.s_mood}: ${pr.mood}`].filter(Boolean).join(" · ") || t.s_add), icon("edit")),
         me && el("div", { class: "grp" },
           row("blog", t.blog, null, null, () => go(uid ? "/blog/user/" + uid : "/manage_blog")),
           row("bulletins", t.bulletins, null, null, () => go(uid ? "/bulletins/user/" + uid : "/bulletins")),
@@ -674,7 +679,7 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
     },
 
     general() {
-      const t = w(), s = set();
+      const t = w(), s = set(), B = window.__stmBackup;
       const n = k => sw(notify(k), v => {
         s.notify = { ...s.notify, [k]: v };
         save();
@@ -698,6 +703,9 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
           row(null, t.n_follow, null, n("follow")),
           row(null, t.n_bg, t.n_bg2, n("background"))),
         S.bg === false && el("p", { class: "note" }, t.n_nobg),
+        B && el("div", { class: "gt", style: "padding:4px 16px" }, t.b_title),
+        B && el("div", { class: "grp" }, row(null, t.b_out, null, null, () => B.out()), row(null, t.b_in, null, null, () => B.pick())),
+        B && el("p", { class: "note" }, t.b_note),
       ];
     },
 
@@ -1122,6 +1130,22 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
     if (here && !hBusy && Date.now() - hAt > 30000) homeLoad();
     else if (show) feed(feedTab(), false);
   }
+  // status and mood in two taps, no site form
+  function status() {
+    const t = w(), U = window.__stmUi, p = H?.prof ?? {};
+    U.sheet(close => {
+      const a = el("textarea", { rows: 2, maxLength: 280 }), b = el("input", { type: "text", maxLength: 60 }), no = el("div", { class: "say" });
+      a.value = p.status ?? "";
+      b.value = p.mood ?? "";
+      const ok = el("button", { class: "ok", onclick: async () => {
+        ok.disabled = true;
+        const next = { status: a.value.trim(), mood: b.value.trim() };
+        try { await U.send("/me/profile", "PATCH", next); window.__stmKit.refreshMe(next); close(); } catch (e) { ok.disabled = false; no.textContent = /^\d+$/.test(e.message) ? t.h_fail : e.message; }
+      } }, t.save);
+      return [el("div", { class: "fld" }, el("label", {}, t.s_status), a), el("div", { class: "fld" }, el("label", {}, t.s_mood), b), no,
+        el("div", { class: "end" }, el("button", { onclick: () => close() }, t.cancel), ok)];
+    }, t.s_title);
+  }
   // the + button: what do you want to make
   function create() {
     const t = w();
@@ -1161,9 +1185,10 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
     clearTimeout(scrT);
     scrT = setTimeout(() => h.removeAttribute("data-stm-scrolling"), 900);
   }, { passive: true });
+  addEventListener("stm:refresh", e => { if (document.documentElement.hasAttribute("data-stm-home")) e.detail(homeLoad(true)); });
   addEventListener("stm:keep", () => { bars(); if (page === "more" || page === "watched" || page === "saved") render(); });
   // the pieces other parts of the phone ui (our own pages for posts and topics) build with
-  window.__stmKit = { el, icon, face, media, go, w, lang, many, ago, api, set, save, postRow, create, me: () => H, online: () => news.online, search: () => open("search") };
+  window.__stmKit = { el, icon, face, media, go, w, lang, many, ago, api, set, save, postRow, create, me: () => H, online: () => news.online, search: () => open("search"), say, level: () => S.level ?? 1, state: () => S, reload: () => homeLoad(true), plugin, refreshMe: p => { if (H && p) { H.prof = { ...H.prof, ...p }; keep(); bars(); if (page === "more") render(); } } };
 
   // the site moves between pages without reloading: watch the address ourselves too
   let lastPath = location.pathname;

@@ -143,6 +143,8 @@ final class Main: UIViewController, WKScriptMessageHandler, WKNavigationDelegate
             Alerts.shared.ask { [weak self] in self?.push() }
         case "open":
             open(v["url"] as? String ?? "")
+        case "net":
+            stickers(v)
         case "report":
             Report.share(from: self)
         case "free":
@@ -166,6 +168,38 @@ final class Main: UIViewController, WKScriptMessageHandler, WKNavigationDelegate
             Extras.shared.turnOff(id)
             push()
         }
+    }
+
+    /// the site's page may only talk to the site, so it asks us for shared sticker packs. one server, a handful of paths,
+    /// no cookies, nothing from your account goes along
+    private static let plain: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.httpShouldSetCookies = false
+        c.httpCookieAcceptPolicy = .never
+        c.timeoutIntervalForRequest = 45
+        return URLSession(configuration: c)
+    }()
+
+    private func stickers(_ v: [String: Any]) {
+        guard let n = v["n"] as? Int else { return }
+        let answer: (Int, Data) -> Void = { [weak self] status, d in
+            DispatchQueue.main.async { self?.web.evaluateJavaScript("window.__stmNet&&__stmNet(\(n),\(status),\"\(d.base64EncodedString())\")") }
+        }
+        guard let method = v["method"] as? String, ["GET", "POST", "DELETE"].contains(method), let path = v["path"] as? String,
+              path.range(of: #"^/v[12]/(packs|media|lookup)(/[A-Za-z0-9]{1,24}){0,2}(\?from=[0-9]{1,4})?$"#, options: .regularExpression) != nil,
+              let u = URL(string: Links.stickers + path)
+        else { return answer(0, Data()) }
+        var r = URLRequest(url: u)
+        r.httpMethod = method
+        if let b = v["body"] as? String {
+            r.httpBody = Data(b.utf8)
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if let k = v["key"] as? String, clean(k) { r.setValue(k, forHTTPHeaderField: "X-Key") }
+        Main.plain.dataTask(with: r) { d, res, _ in
+            let d = d ?? Data()
+            answer(d.count > 14 << 20 ? 0 : (res as? HTTPURLResponse)?.statusCode ?? 0, d.count > 14 << 20 ? Data() : d)
+        }.resume()
     }
 
     private func paint(_ hex: String, _ isDark: Bool) {

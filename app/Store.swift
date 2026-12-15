@@ -24,11 +24,14 @@ enum Links {
     static let releases = "https://github.com/fucksynth/spaceten-ios/releases/latest/download/"
     // the same market as the windows app. a plugin sees your account, so it only ever comes from here
     static let extras = "https://raw.githubusercontent.com/fucksynth/spaceten-web-desktop/main/extras/"
+    // shared sticker packs, the same server as the windows app
+    static let stickers = "https://stickers.fxck.cc"
 }
 
 enum Shell {
     /// goes up whenever the swift side changes in a way a bundle may need. a bundle that wants more waits for a new ipa
-    static let level = 1
+    /// 2: "net", the way to the sticker server
+    static let level = 2
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
 }
 

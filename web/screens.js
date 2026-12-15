@@ -120,6 +120,8 @@ html[data-stm-scr] #stm-scr{display:block}
 #stm-scr .ch .s{flex:1;min-width:0}
 #stm-scr .ch .s b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stm-scr .ch .s small{display:block;color:var(--stm-muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+#stm-scr .ch .s b .stm-i{width:14px;height:14px;margin-left:5px;vertical-align:-2px;color:var(--stm-muted)}
+#stm-scr .ch .s b i{margin-left:7px;font-weight:400;font-size:12.5px;color:var(--stm-muted)}
 #stm-scr .ch.un .s small{color:var(--stm-text);font-weight:600}
 #stm-scr .ch .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;font-size:12.5px;color:var(--stm-muted)}
 #stm-scr .ch .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--stm-accent);color:#fff;font-weight:700;font-size:12px;line-height:20px;text-align:center}
@@ -406,14 +408,41 @@ html[data-stm-scr] #stm-scr{display:block}
     else for (const ch of c.list) {
       const who = ch.display_name || ch.username, l = ch.last;
       const text = l ? (l.sender_id === me?.id ? x.c_you : "") + ((l.body || "").replace(/\s+/g, " ").trim() || (l.media?.length ? x.c_photo : "…")) : "";
-      kids.push(K.el("button", { class: "ch" + (ch.unread ? " un" : ""), onclick: () => K.go("/messenger/" + ch.id) },
+      kids.push(hold(K.el("button", { class: "ch" + (ch.unread ? " un" : ""), onclick: () => K.go("/messenger/" + ch.id) },
         K.el("span", { class: "pic" }, ava(ch.avatar_id, who, 52)),
-        K.el("span", { class: "s" }, K.el("b", {}, who), K.el("small", {}, text || "\u00a0")),
-        K.el("span", { class: "r" }, l ? K.ago(l.created_at) : "", ch.unread ? K.el("span", { class: "cnt" + (ch.muted ? " mute" : "") }, String(ch.unread)) : null)));
+        K.el("span", { class: "s" }, K.el("b", {}, who, ch.pinned ? K.icon("save") : null, ch.muted ? K.el("i", {}, K.lang() === "ru" ? "без звука" : "muted") : null), K.el("small", {}, text || "\u00a0")),
+        K.el("span", { class: "r" }, l ? K.ago(l.created_at) : "", ch.unread ? K.el("span", { class: "cnt" + (ch.muted ? " mute" : "") }, String(ch.unread)) : null)), () => chatRow(ch, who)));
     }
     kids.push(K.el("button", { class: "newc", "aria-label": x.c_new, onclick: () => K.go("/messenger/new") }, K.icon("edit")));
     box.replaceChildren(...kids);
   }
+
+  // a long press on a chat: keep it on top, or keep it quiet
+  function chatRow(ch, who) {
+    const U = window.__stmUi, ru = K.lang() === "ru";
+    const pref = async k => {
+      try { await send("/chat/conversations/" + ch.id + "/preferences", "PATCH", { [k]: !ch[k] }); ch[k] = !ch[k]; cur?.list?.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)); if (cur?.kind === "chats") drawChats(); } catch { toast(t().fail); }
+    };
+    U?.sheet(close => [
+      U.row("save", ch.pinned ? (ru ? "открепить" : "unpin") : (ru ? "закрепить сверху" : "pin on top"), () => { close(); pref("pinned"); }),
+      U.row("bell", ch.muted ? (ru ? "включить уведомления" : "turn notifications on") : (ru ? "без уведомлений" : "mute"), () => { close(); pref("muted"); }),
+    ], who);
+  }
+  function hold(node, f) {
+    let timer = 0, done = false, x = 0, y = 0;
+    node.addEventListener("touchstart", e => { done = false; x = e.touches[0].clientX; y = e.touches[0].clientY; timer = setTimeout(() => { done = true; navigator.vibrate?.(8); f(); }, 450); }, { passive: true });
+    node.addEventListener("touchmove", e => { if (Math.hypot(e.touches[0].clientX - x, e.touches[0].clientY - y) > 9) clearTimeout(timer); }, { passive: true });
+    for (const k of ["touchend", "touchcancel"]) node.addEventListener(k, () => clearTimeout(timer), { passive: true });
+    node.addEventListener("click", e => { if (done) { done = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    node.addEventListener("contextmenu", e => { e.preventDefault(); if (!done) f(); done = false; });
+    return node;
+  }
+  addEventListener("stm:refresh", e => {
+    if (!cur || !document.documentElement.hasAttribute("data-stm-scr")) return;
+    if (cur.kind === "chats") e.detail(chatsLoad());
+    if (cur.kind === "act") { const tab = cur.tab; cur = { kind: "act", items: [], next: {}, tab, busy: true }; e.detail(actLoad(false)); }
+    if (cur.kind === "prof") { cur.posts = cur.friends = cur.wall = null; e.detail(Promise.all([profLoad(cur.nick).then(() => tabLoad())])); }
+  });
 
   // ---------- following the address ----------
   const giveBack = () => { siteFor = location.pathname; cur = null; show(false); };

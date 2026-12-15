@@ -46,11 +46,31 @@
   let flying = 0;
   const POKE = "/api/v1/staff/edit-windows";
   const fetch0 = window.fetch;
+  // pictures put into a blog post's text with our button. they get attached to the post when it's saved,
+  // an unattached picture is only visible to you
+  const inlined = new Set();
+  async function withPics(path, o) {
+    let d;
+    try { d = JSON.parse(o.body); } catch { return o; }
+    if (typeof d?.body !== "string" || (path === "/api/v1/entries" && d.kind !== "blog")) return o;
+    const refs = [...d.body.matchAll(/\/api\/v1\/media\/([0-9a-f-]{36})/g)].map(m => m[1]).filter(id => inlined.has(id));
+    if (!refs.length) return o;
+    let media = Array.isArray(d.media) ? d.media : [];
+    // an edit without a media list keeps the old one, so ask what's attached now
+    if (!Array.isArray(d.media) && path !== "/api/v1/entries") {
+      try { media = (await fetch0.call(window, path, { credentials: "same-origin" }).then(r => r.json())).media || []; } catch {}
+    }
+    d.media = [...new Set([...media, ...refs])];
+    return { ...o, body: JSON.stringify(d) };
+  }
   window.fetch = function (u, o) {
     let path = String(u?.url ?? u);
     if (path.startsWith(location.origin)) path = path.slice(location.origin.length);
     // our own nudge, see fresh(). it never leaves the page
     if (path === POKE && o?.method === "NUDGE") return Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }));
+    // once over: the second pass carries a mark, so it goes straight out
+    if (inlined.size && !o?.__stpics && /^\/api\/v1\/entries(\/[\w-]{1,64})?$/.test(path) && /^(post|patch)$/i.test(o?.method || "") && typeof o?.body === "string")
+      return withPics(path, o).then(o2 => window.fetch(u, { ...o2, __stpics: 1 }));
     // always window: native fetch throws "illegal invocation" if someone calls it off another object
     const p = fetch0.apply(window, arguments);
     if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/media/")) {
@@ -265,83 +285,294 @@
     requestAnimationFrame(() => { box.style.opacity = "1"; });
   };
 
-  // "reply" on themed profiles sends you off to a separate page. here it opens a little box right under the comment instead.
-  // it posts exactly what the site's own reply form would, and only when you hit send
+  // a few site links send you off to a separate page just to type a comment: "reply" under a comment on themed profiles,
+  // "add comment" under comments and "post forum reply" in a topic. here they open a little box right where you are.
+  // it posts exactly what the site's own form would, and only when you hit send
   const T = (ru, en) => window.__sttr === "en" ? en : ru;
-  // the site's reply link, or null. the page-transition click above asks too, so it leaves these alone
+  const ID = /^[\w-]{1,64}$/;
+  // what such a link would do, or null. the page-transition click above asks too, so it leaves these alone
   function replyOf(a) {
-    if (!a || !a.classList.contains("st-classic-button") || a.origin !== location.origin) return null;
-    let q = null;
-    try { q = new URL(a.href).searchParams; } catch {}
-    const res = q?.get("resource"), target = q?.get("target"), parent = q?.get("parent");
-    if (!q || q.get("edit") || !parent || !["people", "entries"].includes(res) || !/^[\w-]{1,64}$/.test(target) || !/^[\w-]{1,64}$/.test(parent)) return null;
-    return { q, res, target, parent };
+    if (!a?.href || a.origin !== location.origin) return null;
+    let u = null;
+    try { u = new URL(a.href); } catch { return null; }
+    const q = u.searchParams;
+    if (a.classList.contains("st-classic-button") && q.get("parent")) {
+      const res = q.get("resource"), target = q.get("target"), parent = q.get("parent");
+      if (q.get("edit") || !["people", "entries"].includes(res) || !ID.test(target) || !ID.test(parent)) return null;
+      const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
+      return { res, target, parent, who: q.get("author") || "", home, after: home.querySelector(":scope > .st-comment-footer") };
+    }
+    // "add comment" under a profile's, entry's or layout's comments
+    // the native box has a button, profiles a plain link next to "view all" that goes to the same page
+    const add = (a.classList.contains("st-classic-button") && a.closest(".st-native-comment-actions")) ||
+      (a.parentElement?.classList.contains("st-profile-comment-nav") && /^(add comment|добавить комментарий)$/i.test(a.textContent.trim()) && a.parentElement);
+    let m = add && /^\/(profile|blog|bulletin|layouts)\/([^/]+)\/comments\/?$/.exec(u.pathname);
+    if (m && !u.search) {
+      let key = m[2];
+      try { key = decodeURIComponent(key); } catch { return null; }
+      if (!/^[\w.-]{1,64}$/.test(key)) return null;
+      return { res: m[1] === "profile" ? "people" : "entries", target: key, parent: null, who: "", home: add.parentElement, after: add };
+    }
+    // "post forum reply" in a topic
+    m = /^\/forum\/reply\/([\w-]{1,64})\/?$/.exec(u.pathname);
+    const head = m && a.closest(".legacy-replies-heading");
+    if (head && !u.search) return { res: "entries", target: m[1], parent: null, forum: true, who: "", home: head.parentElement, after: head };
+    return null;
   }
+  // a profile link names the person, the api wants their id
+  const ids = new Map();
+  async function idOf(name) {
+    if (ID.test(name) && name.length >= 32) return name;
+    if (!ids.has(name)) {
+      const r = await fetch("/api/v1/people/" + encodeURIComponent(name), { credentials: "same-origin" });
+      const id = r.ok ? (await r.json())?.id : null;
+      if (typeof id !== "string" || !ID.test(id)) throw Error(r.status || "?");
+      ids.set(name, id);
+    }
+    return ids.get(name);
+  }
+  // pictures go up the way the site sends them: the file first, then wait till the server has chewed it
+  const PICS = /^image\/(jpeg|png|webp|gif)$/, PIC_MAX = 10 << 20, PIC_N = 4;
+  async function upload(file) {
+    const fd = new FormData();
+    fd.set("file", file);
+    const r = await fetch("/api/v1/media", { method: "POST", credentials: "same-origin", headers: { "X-SpaceTen-Request": "1" }, body: fd });
+    const id = r.ok ? (await r.json())?.id : null;
+    if (typeof id !== "string" || !ID.test(id)) throw Error(r.status || "?");
+    for (let i = 0; i < 35; i++) {
+      await new Promise(k => setTimeout(k, i < 10 ? 450 : 950));
+      const s = await fetch("/api/v1/media/" + id + "/status", { credentials: "same-origin" }).then(x => x.ok ? x.json() : null).catch(() => null);
+      if (s?.state === "ready") return id;
+      if (s?.state === "rejected") throw Error(T("картинку не приняли", "the picture was rejected"));
+    }
+    throw Error(T("картинка ещё обрабатывается, попробуй ещё раз", "the picture is still processing, try again"));
+  }
+  // stickers.js sends pictures the same way
+  if (window.__st) window.__st.upload = upload;
   addEventListener("click", e => {
     if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
     const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
     const r0 = replyOf(a);
-    if (!r0) return;
-    const { q, res, target, parent } = r0;
+    if (!r0 || !r0.home) return;
+    const { res, parent, who, home, after } = r0;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
     const was = home.querySelector(":scope > .stq-reply");
     if (was) return was.querySelector("textarea").focus();
     const f = document.createElement("form"), t = document.createElement("textarea"), go = document.createElement("button"), no = document.createElement("button"), err = document.createElement("span");
     // the site's own reply form, same classes, so the profile's theme dresses it like the rest
     f.className = "stq-reply st-form st-reply-form";
-    t.maxLength = 2000;
-    t.rows = 3;
-    t.placeholder = T("ответ для ", "reply to ") + (q.get("author") || "");
+    t.maxLength = 10000;
+    t.rows = parent ? 3 : 4;
+    t.placeholder = parent ? T("ответ для ", "reply to ") + who : r0.forum ? T("твой ответ в теме", "your reply") : T("твой комментарий", "your comment");
     t.style.width = "100%";
     t.style.boxSizing = "border-box";
     go.type = "submit";
     go.className = "st-classic-button";
-    go.textContent = T("Ответить", "Post Reply");
+    const label = parent || r0.forum ? T("Ответить", "Post Reply") : T("Добавить комментарий", "Add Comment");
+    go.textContent = label;
     no.type = "button";
     no.className = "st-classic-button";
     no.textContent = T("Отмена", "Cancel");
-    no.onclick = () => f.remove();
+    // picked pictures, shown like the site's own form shows them. the forum takes text only
+    const files = [], urls = [];
+    const grid = document.createElement("div"), pick = document.createElement("input"), lab = document.createElement("label");
+    grid.className = "st-comment-upload-grid";
+    pick.type = "file";
+    pick.accept = "image/jpeg,image/png,image/webp,image/gif";
+    pick.multiple = true;
+    lab.append(T("Прикрепить картинки (до 4) ", "Attach images (optional, up to 4) "), pick);
+    const show = () => {
+      urls.forEach(u => URL.revokeObjectURL(u));
+      urls.length = 0;
+      grid.replaceChildren(...files.map((file, i) => {
+        const th = document.createElement("div"), img = document.createElement("img"), x = document.createElement("button");
+        th.className = "st-comment-upload-thumb";
+        urls.push(img.src = URL.createObjectURL(file));
+        img.alt = img.title = file.name;
+        x.type = "button";
+        x.textContent = "×";
+        x.title = T("убрать картинку", "Remove image");
+        x.onclick = () => { files.splice(i, 1); show(); };
+        th.append(img, x);
+        return th;
+      }));
+      grid.hidden = !files.length;
+      lab.hidden = files.length >= PIC_N;
+    };
+    const add = list => {
+      err.textContent = "";
+      for (const file of list) {
+        if (files.length >= PIC_N) { err.textContent = T("не больше 4 картинок", "4 pictures at most"); break; }
+        if (!PICS.test(file.type) || !file.size || file.size > PIC_MAX) { err.textContent = T("только jpg, png, webp или gif до 10 мб", "only jpg, png, webp or gif up to 10 mb"); continue; }
+        files.push(file);
+      }
+      show();
+    };
+    pick.onchange = () => { add([...pick.files || []]); pick.value = ""; };
+    // pasting or dropping a picture into the box attaches it too
+    t.addEventListener("paste", k => {
+      const got = [...k.clipboardData?.files || []].filter(x => PICS.test(x.type));
+      if (r0.forum || !got.length) return;
+      k.preventDefault();
+      add(got);
+    });
+    t.addEventListener("dragover", k => { if (!r0.forum && k.dataTransfer?.types.includes("Files")) k.preventDefault(); });
+    t.addEventListener("drop", k => {
+      const got = [...k.dataTransfer?.files || []].filter(x => PICS.test(x.type));
+      if (r0.forum || !got.length) return;
+      k.preventDefault();
+      add(got);
+    });
+    const gone = () => { urls.forEach(u => URL.revokeObjectURL(u)); f.remove(); };
+    no.onclick = gone;
     t.addEventListener("keydown", k => {
       k.stopPropagation();
-      if (k.key === "Escape") f.remove();
+      if (k.key === "Escape") gone();
       if (k.key === "Enter" && k.ctrlKey) f.requestSubmit();
     });
     f.onsubmit = async k => {
       k.preventDefault();
       const body = t.value.trim();
-      if (!body || go.disabled) return;
+      if ((!body && !files.length) || go.disabled) return;
       go.disabled = true;
       err.textContent = "";
       try {
+        const target = res === "people" ? await idOf(r0.target) : r0.target;
+        // sent only now: a box you cancel leaves nothing on the server
+        const media = [];
+        for (const file of files) {
+          go.textContent = T("загружаю картинки… ", "uploading… ") + (media.length + 1) + "/" + files.length;
+          media.push(await upload(file));
+        }
+        // the forum sends just the text, everything else the full form
         const r = await fetch("/api/v1/" + res + "/" + target + "/comments", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
-          body: JSON.stringify({ body, media: [], parent_id: parent }),
+          body: JSON.stringify(r0.forum ? { body } : { body, media, parent_id: parent }),
         });
         if (!r.ok) {
           let m = "";
           try { m = (await r.json()).detail; } catch {}
           throw Error(typeof m === "string" && m ? m : r.status);
         }
-        f.remove();
+        gone();
         dispatchEvent(new Event("spaceten:comment-posted"));
         fresh(true);
       } catch (x) {
         err.textContent = T("не ушло: ", "didn't go through: ") + x.message;
       }
+      go.textContent = label;
       go.disabled = false;
     };
     const acts = document.createElement("div");
     acts.className = "st-actions";
     acts.append(go, no, err);
     err.style.color = "#e0435a";
-    f.append(t, acts);
-    const foot = home.querySelector(":scope > .st-comment-footer");
-    foot ? foot.after(f) : home.append(f);
+    show();
+    r0.forum ? f.append(t, acts) : f.append(t, lab, grid, acts);
+    after && after.parentNode === home ? after.after(f) : home.append(f);
     t.focus();
+  }, true);
+
+  // "insert picture" in the blog editor: the picture goes up now and lands in the text where the cursor is,
+  // no html to write. on save it's attached to the post too (see withPics), the site shows attached pictures to everyone
+  const POST_EDIT = /^\/(create_blog|edit_blog\/[\w-]+)\/?$/;
+  function blogPics() {
+    if (!POST_EDIT.test(location.pathname)) return;
+    const body = document.querySelector("form textarea[name=body]");
+    if (!body || body.parentElement.querySelector(".stq-pic")) return;
+    const row = document.createElement("div"), btn = document.createElement("button"), pick = document.createElement("input"), say = document.createElement("small");
+    row.className = "stq-pic";
+    row.style.margin = "4px 0";
+    btn.type = "button";
+    btn.textContent = T("Вставить картинку", "Insert picture");
+    pick.type = "file";
+    pick.accept = "image/jpeg,image/png,image/webp,image/gif";
+    pick.multiple = true;
+    pick.hidden = true;
+    say.style.marginLeft = ".6em";
+    const hint = () => T("до 4 на запись, можно вставить через ctrl+v или перетащить в текст", "up to 4 per post, paste with ctrl+v or drop into the text too");
+    say.textContent = hint();
+    btn.onclick = () => pick.click();
+    const put = async list => {
+      list = list.filter(f => PICS.test(f.type) && f.size && f.size <= PIC_MAX);
+      if (!list.length) { say.textContent = T("только jpg, png, webp или gif до 10 мб", "only jpg, png, webp or gif up to 10 mb"); return; }
+      btn.disabled = true;
+      try {
+        for (const [i, f] of list.entries()) {
+          if ([...body.value.matchAll(/\/api\/v1\/media\//g)].length >= PIC_N) throw Error(T("в записи уже 4 картинки", "the post has 4 pictures already"));
+          say.textContent = T("загружаю ", "uploading ") + (i + 1) + "/" + list.length + "…";
+          const id = await upload(f);
+          inlined.add(id);
+          // its own line, where the cursor was
+          const at = body.selectionEnd ?? body.value.length;
+          const pre = at && body.value[at - 1] !== "\n" ? "\n" : "";
+          body.setRangeText(pre + '<img src="/api/v1/media/' + id + '" alt="">\n', at, at, "end");
+          body.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        say.textContent = hint();
+      } catch (x) {
+        say.textContent = T("не вышло: ", "didn't work: ") + x.message;
+      }
+      btn.disabled = false;
+      body.focus();
+    };
+    pick.onchange = () => { put([...pick.files || []]); pick.value = ""; };
+    body.addEventListener("paste", k => {
+      const got = [...k.clipboardData?.files || []].filter(x => PICS.test(x.type));
+      if (!got.length) return;
+      k.preventDefault();
+      put(got);
+    });
+    body.addEventListener("dragover", k => { if (k.dataTransfer?.types.includes("Files")) k.preventDefault(); });
+    body.addEventListener("drop", k => {
+      const got = [...k.dataTransfer?.files || []].filter(x => PICS.test(x.type));
+      if (!got.length) return;
+      k.preventDefault();
+      put(got);
+    });
+    row.append(btn, pick, say);
+    body.after(row);
+  }
+  // a picture that's in the post's text is attached too, and the site shows attached ones again under the post.
+  // once is enough: drop the repeat from that grid
+  function noTwice() {
+    if (!/^\/blog\/[\w-]+\/?$/.test(location.pathname)) return;
+    for (const grid of document.querySelectorAll(".st-media")) {
+      const text = grid.closest(".blog-content, .blog-entry, article")?.querySelector(".st-body");
+      if (!text) continue;
+      const inText = new Set([...text.querySelectorAll("img")].map(i => i.getAttribute("src")));
+      let left = 0;
+      for (const img of grid.querySelectorAll("img")) {
+        const cell = img.closest(".st-media > *") || img;
+        if (cell === grid) continue;
+        const dup = inText.has(img.getAttribute("src"));
+        // the site styles these cells with display, which beats [hidden]
+        const want = dup ? "none" : "";
+        if (cell.style.display !== want) cell.style.display = want;
+        if (!dup) left++;
+      }
+      const box = grid.parentElement?.classList.contains("st-comment-media") ? grid.parentElement : grid;
+      const all = left ? "" : "none";
+      if (box.style.display !== all) box.style.display = all;
+    }
+  }
+  setInterval(() => { blogPics(); noTwice(); }, 700);
+
+  // double click a chat message to reply to it, same as its little reply arrow
+  addEventListener("dblclick", e => {
+    if (e.button !== 0) return;
+    const path = e.composedPath();
+    const box = path.find(n => n instanceof Element && n.matches(".legacy-messenger .msg-box"));
+    if (!box) return;
+    // links, pictures, buttons and reactions keep their own double click
+    if (path.some(n => n instanceof Element && n !== box && box.contains(n) && n.matches("a,button,img,video,audio,iframe,input,textarea,.msg-reactions,[contenteditable]"))) return;
+    const btn = box.querySelector(".msg-action-btn:not([aria-haspopup])");
+    if (!btn || btn.disabled) return;
+    getSelection()?.removeAllRanges();
+    btn.click();
   }, true);
 
   // the site's own notification categories
@@ -379,7 +610,7 @@
 
   let me = null;
 
-  // tells the panel who you are. the mood is there too, so it knows when it changes
+  // tells the panel who you are. the mood and status are there too, so it knows when they change
   let told = "";
   const out = () => {
     me = null;
@@ -392,11 +623,11 @@
   async function hello() {
     me ??= (await get("/auth/me")).id;
     const p = await get("/people/" + me);
-    const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.avatar_id]);
+    const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.status, p.avatar_id]);
     if (s === told) return;
     const image = await pic(p.avatar_id);
     told = s;
-    say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", image });
+    say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", status: p.status ?? "", image });
   }
   // mood.js needs the same things, no point in writing them twice
   if (window.__st) Object.assign(window.__st, { get, hello, account: async () => me ??= live ? (await get("/auth/me")).id : null });

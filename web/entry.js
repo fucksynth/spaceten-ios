@@ -13,7 +13,7 @@
       write: "написать комментарий…", writef: "написать ответ…", send: "отправить", cancel: "отмена", closed: "тема закрыта",
       off: "комментарии выключены", fail: "не получилось отправить", pinned: "закреплено", edited: "изменено",
       authorblog: "блог автора", allbull: "все бюллетени", cat: "раздел", login: "войди, чтобы писать", pics: "с картинками — как на сайте",
-      unwatch: "больше не слежу", unsave: "убрано из сохранённого", answers: "ответы", follow: "подписаться", following: "ты подписан", watch: "следить", watching: "слежу", saved: "сохранено", save: "сохранить", copied: "ссылка скопирована", offline: "нет сети — показываю сохранённую копию", draft: "черновик сохранён",
+      code: "код с картинки", newcode: "другой код", pic: "картинки", up: "загружаю картинку", editing: "правка комментария", edit: "изменить", del: "удалить", failed: "не вышло", unwatch: "больше не слежу", unsave: "убрано из сохранённого", answers: "ответы", follow: "подписаться", following: "ты подписан", watch: "следить", watching: "слежу", saved: "сохранено", save: "сохранить", copied: "ссылка скопирована", offline: "нет сети — показываю сохранённую копию", draft: "черновик сохранён",
     },
     en: {
       site: "as on the site", blog: "blog", bulletin: "bulletin", forum: "forum", gone: "disappears in", d: "d", h: "h",
@@ -22,7 +22,7 @@
       write: "write a comment…", writef: "write a reply…", send: "send", cancel: "cancel", closed: "topic closed",
       off: "comments are off", fail: "couldn't send", pinned: "pinned", edited: "edited",
       authorblog: "author's blog", allbull: "all bulletins", cat: "section", login: "log in to write", pics: "with pictures — as on the site",
-      unwatch: "not watching anymore", unsave: "removed from saved", answers: "replies", follow: "follow", following: "following", watch: "watch", watching: "watching", saved: "saved", save: "save", copied: "link copied", offline: "offline — showing the saved copy", draft: "draft saved",
+      code: "code from the picture", newcode: "another code", pic: "pictures", up: "uploading picture", editing: "editing a comment", edit: "edit", del: "delete", failed: "didn't work", unwatch: "not watching anymore", unsave: "removed from saved", answers: "replies", follow: "follow", following: "following", watch: "watch", watching: "watching", saved: "saved", save: "save", copied: "link copied", offline: "offline — showing the saved copy", draft: "draft saved",
     },
   };
   const REACT = ["❤️", "👍", "😂", "😮", "😢", "🔥", "👎", "💯"];
@@ -90,6 +90,17 @@ html[data-stm-page] #stm-entry{display:none!important}
 #stm-entry .say .go{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%!important;background:var(--stm-accent)!important;color:#fff!important}
 #stm-entry .say .go .stm-i{width:20px;height:20px;stroke-width:2.2}
 #stm-entry .say .go:disabled{opacity:.4}
+#stm-entry .body.rich img{display:block;max-width:100%;border-radius:14px;margin:8px 0;background:var(--stm-raised)}
+#stm-entry .body.rich :is(b,strong,h3,h4){font-weight:700}
+#stm-entry .body.rich :is(i,em){font-style:italic}
+#stm-entry .body.rich :is(h3,h4){font-size:18px;margin:10px 0 4px}
+#stm-entry .body.rich :is(ul,ol){padding-left:22px;white-space:normal}
+#stm-entry .body.rich blockquote{border-left:3px solid var(--stm-line);padding-left:12px;color:var(--stm-muted)}
+#stm-entry .body.rich :is(code,pre){font-family:ui-monospace,Menlo,monospace;font-size:14px}
+#stm-entry .say .ic{flex:none;width:36px;height:40px;display:grid;place-items:center;color:var(--stm-muted)}
+#stm-entry .say .capimg{height:37px;width:auto;border-radius:8px;background:#fff;opacity:1!important}
+#stm-entry .say .cap{flex:1;min-width:0;height:40px;border:1px solid var(--stm-line);border-radius:20px;background:var(--stm-card);color:var(--stm-text);padding:0 16px;font-size:16px;outline:none;-webkit-appearance:none;-webkit-user-select:text;user-select:text}
+#stm-entry .say .stm-tray{border:0;padding:6px 2px 2px}
 #stm-entry .say .hint{font-size:12px;color:var(--stm-muted);padding:0 8px}
 #stm-entry .note{margin:14px 16px 0;color:var(--stm-muted);font-size:13px;text-align:center}
 #stm-entry .warn{margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:var(--stm-raised);color:var(--stm-muted);font-size:13px}
@@ -106,7 +117,10 @@ html[data-stm-page] #stm-entry{display:none!important}
       headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!r.ok) throw Error(r.status);
+    if (!r.ok) {
+      const d = await r.json().catch(() => null);
+      throw Error(typeof d?.detail === "string" ? d.detail : r.status);
+    }
     return r.status === 204 ? null : r.json().catch(() => null);
   };
   // plain text in, links made clickable, nothing else ever becomes markup
@@ -127,7 +141,7 @@ html[data-stm-page] #stm-entry{display:none!important}
     return out;
   };
   const pics = ids => ids?.length ? K.el("div", { class: "pics" }, ids.filter(id => /^[0-9a-f-]{36}$/i.test(id)).map(id =>
-    K.el("img", { src: "/api/v1/media/" + id, alt: "", loading: "lazy" }))) : null;
+    K.el("img", { src: "/api/v1/media/" + id, alt: "", loading: "lazy", onclick: () => window.__stmUi?.view("/api/v1/media/" + id) }))) : null;
   const left = iso => {
     const h = (Date.parse(iso) - Date.now()) / 36e5;
     return h <= 0 ? null : h < 24 ? `${Math.ceil(h)} ${t().h}` : `${Math.ceil(h / 24)} ${t().d}`;
@@ -136,7 +150,7 @@ html[data-stm-page] #stm-entry{display:none!important}
   // ---------- loading ----------
   async function load(kind, id, comments) {
     const want = kind === "forum/topic" ? "forum" : kind;
-    cur = { kind: want, id, wait: true, toComments: comments, threads: [], page: 0, more: false, total: 0, reply: null, draft: KEEP()?.draft(id) ?? "" };
+    cur = { kind: want, id, wait: true, toComments: comments, threads: [], page: 0, more: false, total: 0, reply: null, edit: null, cap: null, capText: "", draft: KEEP()?.draft(id) ?? "" };
     draw();
     try {
       const e = await K.api(`/entries/${id}?kind=${want}`);
@@ -144,6 +158,8 @@ html[data-stm-page] #stm-entry{display:none!important}
       if (cur?.id !== id) return;
       // a blog post dressed up with its own css: that's the author's look, show the site's page
       if (e.theme_css && e.theme_css.trim()) return giveBack();
+      // blog posts may have simple html in them. anything past the simple stuff is the site's to show
+      if (want === "blog" && window.__stmUi && !window.__stmUi.html(e.body)) return giveBack();
       cur.e = e;
       cur.wait = false;
       draw();
@@ -235,6 +251,7 @@ html[data-stm-page] #stm-entry{display:none!important}
     if (!cur) return;
     if (cur.wait) return box.replaceChildren(K.el("div", { class: "wait" }, "…"));
     const e = cur.e;
+    const rich = cur.kind === "blog" ? window.__stmUi?.html(e.body) : null;
     cur.by = K.el("div", { class: "by" });
     cur.acts = K.el("div", { class: "acts" });
     cur.list = K.el("div", { id: "stm-comments" });
@@ -243,8 +260,9 @@ html[data-stm-page] #stm-entry{display:none!important}
       cur.offline ? K.el("div", { class: "warn" }, x.offline) : null,
       cur.by,
       e.title ? K.el("h1", {}, e.title) : null,
-      K.el("div", { class: "body" }, text(e.body)),
-      pics(e.media),
+      K.el("div", { class: "body" + (rich?.media ? " rich" : "") }, rich ? rich.kids : text(e.body)),
+      // a picture that stands in the text isn't shown again below it
+      pics((e.media ?? []).filter(id => !rich?.media.includes(id))),
       cur.acts,
       K.el("div", { class: "gt" }, x.answers, e.comment_count ? K.el("span", {}, " · " + e.comment_count) : null),
       cur.list, cur.form].filter(Boolean));
@@ -268,7 +286,8 @@ html[data-stm-page] #stm-entry{display:none!important}
         K.el("div", { class: "row" },
           open() && K.el("button", { onclick: () => { cur.reply = c; drawForm(true); } }, K.icon("reply"), x.reply),
           reacts.map(([r, n]) => K.el("button", { class: "re" + (c.my_reaction === r ? " mine" : ""), onclick: () => react(c, r) }, `${r} ${n}`)),
-          K.el("button", { "aria-label": "react", onclick: ev => pick(c, ev.currentTarget) }, K.icon("smile")))));
+          K.el("button", { "aria-label": "react", onclick: ev => pick(c, ev.currentTarget) }, K.icon("smile")),
+          K.me?.()?.id === c.author_id && window.__stmUi && K.el("button", { "aria-label": "more", onclick: () => own(c) }, K.icon("more")))));
   }
   function pick(c, btn) {
     const row = btn.parentElement, had = row.nextElementSibling?.classList.contains("pick");
@@ -299,48 +318,114 @@ html[data-stm-page] #stm-entry{display:none!important}
     cur.list.replaceChildren(...kids);
   }
   const open = () => cur?.e && !cur.e.closed && cur.e.allow_comments !== false;
+  // the forum wants the code from a picture with every answer. you type it, we only show it
+  async function captcha() {
+    const c = cur;
+    try { c.cap = await K.api("/auth/captcha"); } catch { c.cap = null; }
+    c.capText = "";
+    if (cur === c) drawForm();
+  }
   function drawForm(focus) {
-    const x = t();
-    if (!cur?.form) return;
-    if (cur.offline) return cur.form.replaceChildren();
-    if (!open()) return cur.form.replaceChildren(K.el("div", { class: "note" }, cur.e.closed ? x.closed : x.off));
+    const x = t(), c = cur;
+    if (!c?.form) return;
+    if (c.offline) return c.form.replaceChildren();
+    if (!open()) return c.form.replaceChildren(K.el("div", { class: "note" }, c.e.closed ? x.closed : x.off));
+    const forum = c.kind === "forum", need = forum && !c.edit;
+    const full = () => !!(c.draft.trim() || c.tray?.files.length) && (!need || c.capText.trim().length > 3);
     // what you type is kept on the phone until it's sent: leave, come back, it's still there
-    const area = K.el("textarea", { rows: 1, maxLength: 10000, placeholder: cur.reply ? `${x.to} ${cur.reply.display_name || cur.reply.username}…` : cur.kind === "forum" ? x.writef : x.write, value: cur.draft,
-      oninput: ev => { cur.draft = ev.target.value; KEEP()?.draft(cur.id, cur.draft); fit(ev.target); go.disabled = !cur.draft.trim(); } });
-    const go = K.el("button", { class: "go", "aria-label": x.send, disabled: !cur.draft.trim(), onclick: () => post(area, go) }, K.icon("send"));
-    const fit = a => { a.style.height = "auto"; a.style.height = Math.min(160, a.scrollHeight) + "px"; };
-    cur.form.replaceChildren(K.el("div", { class: "say" },
-      cur.reply ? K.el("div", { class: "to" }, K.el("span", {}, `${x.to} ${cur.reply.display_name || cur.reply.username}`),
-        K.el("button", { onclick: () => { cur.reply = null; drawForm(); } }, x.cancel)) : null,
-      K.el("div", { class: "ln" }, area, go),
-      cur.draft && !focus ? K.el("div", { class: "hint" }, x.draft) : null));
-    if (cur.draft) setTimeout(() => fit(area));
+    const area = K.el("textarea", { rows: 1, maxLength: 10000, placeholder: c.reply ? `${x.to} ${c.reply.display_name || c.reply.username}…` : forum ? x.writef : x.write,
+      oninput: ev => { c.draft = ev.target.value; if (!c.edit) KEEP()?.draft(c.id, c.draft); fit(); },
+      onfocus: () => { if (need && !c.cap) captcha(); } });
+    area.value = c.draft;
+    const go = K.el("button", { class: "go", "aria-label": x.send, onclick: () => post(go) }, K.icon(c.edit ? "check" : "send"));
+    const fit = () => { area.style.height = "auto"; area.style.height = Math.min(160, area.scrollHeight) + "px"; go.disabled = !full(); };
+    if (!c.tray) c.tray = window.__stmUi?.tray(() => c.fit?.());
+    c.fit = fit;
+    const title = c.edit ? x.editing : c.reply ? `${x.to} ${c.reply.display_name || c.reply.username}` : "";
+    const code = need && c.cap?.image?.startsWith("data:image/") && K.el("input", { class: "cap", type: "text", autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: false, maxLength: 12, placeholder: x.code,
+      oninput: ev => { c.capText = ev.target.value; fit(); } });
+    if (code) code.value = c.capText;
+    c.form.replaceChildren(K.el("div", { class: "say" },
+      title ? K.el("div", { class: "to" }, K.el("span", {}, title),
+        K.el("button", { onclick: () => { if (c.edit) c.draft = KEEP()?.draft(c.id) ?? ""; c.reply = c.edit = null; drawForm(); } }, x.cancel)) : null,
+      !c.edit && c.tray ? c.tray.strip : null,
+      code ? K.el("div", { class: "ln" }, K.el("img", { class: "capimg", src: c.cap.image, alt: "" }), code, K.el("button", { class: "ic", "aria-label": x.newcode, onclick: captcha }, K.icon("again"))) : null,
+      K.el("div", { class: "ln" }, !c.edit && c.tray ? K.el("button", { class: "ic", "aria-label": x.pic, onclick: () => c.tray.pick() }, K.icon("image")) : null, area, go)));
+    setTimeout(fit);
     if (focus) setTimeout(() => area.focus(), 30);
   }
-  async function post(area, btn) {
-    const body = cur.draft.trim();
-    if (!body) return;
+  async function post(btn) {
+    const c = cur, body = c.draft.trim(), U = window.__stmUi;
     btn.disabled = true;
-    const c = cur;
     try {
-      // the site sends forum replies as just the text
-      await send(`/entries/${c.id}/comments`, "POST", c.kind === "forum" && !c.reply ? { body } : { body, media: [], parent_id: c.reply?.id ?? null });
+      if (c.edit) {
+        await send("/comments/" + c.edit.id, "PATCH", { body });
+        c.edit.body = body;
+        c.edit.edited_at = new Date().toISOString();
+        c.edit = null;
+        c.draft = KEEP()?.draft(c.id) ?? "";
+        if (cur === c) { drawComments(); drawForm(); }
+        return;
+      }
+      const files = c.tray?.files ?? [];
+      // a picture that went up already isn't sent again when the code was wrong
+      for (const [i, f] of files.entries()) if (!f.id) {
+        if (cur === c) U.toast(`${t().up} ${i + 1}/${files.length}`);
+        f.id = await window.__st.upload(f.file);
+      }
+      await send(`/entries/${c.id}/comments`, "POST", { body, media: files.map(f => f.id), parent_id: c.reply?.id ?? null, ...(c.kind === "forum" ? { captcha_id: c.cap?.id, captcha: c.capText.trim() } : {}) });
+      KEEP()?.draft(c.id, "");
+      c.tray?.clear();
       if (cur !== c) return;
       c.draft = "";
-      KEEP()?.draft(c.id, "");
-      c.reply = null;
+      c.cap = c.reply = null;
+      c.capText = "";
       c.threads = [];
       c.page = 0;
       c.e.comment_count = (c.e.comment_count ?? 0) + 1;
+      KEEP()?.seen(c.e);
       dispatchEvent(new Event("spaceten:comment-posted"));
       draw();
       await page();
       c.list?.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" });
     } catch (err) {
-      btn.disabled = false;
-      alert(`${t().fail}${/^\d+$/.test(err?.message) && err.message === "401" ? " — " + t().login : ""}`);
+      // the code works once, even when it was right
+      if (c.kind === "forum" && !c.edit) captcha(); else btn.disabled = false;
+      const why = err?.message === "401" ? t().login : /^\d*$/.test(err?.message ?? "") ? "" : err.message;
+      U ? U.toast(t().fail + (why ? ": " + why : "")) : alert(t().fail);
     }
   }
+  // your own comment: change it while the site still lets you, or take it away
+  function own(c) {
+    const x = t(), U = window.__stmUi;
+    U.sheet(close => [
+      c.editable_until && Date.parse(c.editable_until) > Date.now() && U.row("edit", x.edit, () => { close(); cur.edit = c; cur.reply = null; cur.draft = c.body; drawForm(true); }),
+      U.row("close", x.del, b => U.sure(b, async () => {
+        close();
+        try {
+          await send("/comments/" + c.id, "DELETE");
+          cur.threads = cur.threads.filter(th => th.root.id !== c.id);
+          for (const th of cur.threads) if (th.replies?.some(r => r.id === c.id)) { th.replies = th.replies.filter(r => r.id !== c.id); th.reply_count--; }
+          cur.e.comment_count = Math.max(0, (cur.e.comment_count ?? 1) - 1);
+          drawComments();
+          drawActs();
+        } catch (e) { U.toast(x.failed + (/^\d*$/.test(e.message) ? "" : ": " + e.message)); }
+      }), true),
+    ]);
+  }
+  addEventListener("stm:refresh", e => {
+    const c = cur;
+    if (!c?.e || c.offline || !document.documentElement.hasAttribute("data-stm-entry")) return;
+    e.detail((async () => {
+      const fresh = await K.api(`/entries/${c.id}?kind=${c.kind}`);
+      if (cur !== c) return;
+      c.e = fresh;
+      c.threads = [];
+      c.page = 0;
+      draw();
+      await page();
+    })());
+  });
 
   // ---------- following the address ----------
   function show(on) {

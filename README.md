@@ -28,7 +28,9 @@ the language.
 
 ## what it does
 
-- **tabs at the bottom**: home, messages, activity, people, more. the badges count what's new
+- **tabs at the bottom**: home, search, messages, activity, you. the badges count what's new
+- **our own chat**: swipe to reply, long press for reactions, editing and deleting. drafts, pictures, search in a chat
+- **stickers**: your own packs from pictures and packs by link, shared with spaceten web desktop
 - **who wrote**: a strip on top with the faces of whoever just messaged you, tap it and you're in the chat
 - **friends online** on the home page, a row of faces. off in settings
 - **search** people by name and your chats by text, from the bar on top
@@ -37,10 +39,11 @@ the language.
 - the site speaks the app's language: menus, buttons, labels. people's posts stay as they are
 - **notifications** while the app is open, with the name, text and avatar. answer right from the notification
 - **when it's closed** the iphone wakes the app now and then (from ~15 minutes to a few hours, it decides)
-  and it checks for new stuff. so those can come late. switch it off in more → general
+  and it checks for new stuff. so those can come late. switch it off in you → general
 - **the interface updates by itself**: new screens and fixes come straight from github, no reinstalling.
   only the app itself (rarely) goes through altstore
-- **send a report**: more → about → send a report. a file with the error log, send it to
+- **everything in one file**: you → general → moving. settings, themes, plugins, notes and stickers, fits the computer too
+- **send a report**: you → about → send a report. a file with the error log, send it to
   [t.me/fucksynth](https://t.me/fucksynth)
 
 ## what it can't do
@@ -53,7 +56,7 @@ the language.
 
 - `app/` — the swift shell: a web view with the site, notifications, the background check, the updater
 - `web/` — the interface bundle. `core.js`, `site.js`, `theme.js` and `tr.js` are shared with
-  spaceten web desktop (`python tools/sync.py` pulls them over), `mobile.js` is the phone part
+  spaceten web desktop (`python tools/sync.py` pulls them over), the rest is the phone part
 - `python tools/pack.py` packs `web/` plus the themes and plugins into one `web-bundle.json`
 - a tag `vX.Y.Z` builds the ipa on github actions and makes a draft release with `spaceten.ipa`,
   `web.json`, `web-bundle.json` and `altstore.json`. publishing it updates everyone's interface
