@@ -8,9 +8,9 @@
 yourself. same brains as [spaceten web desktop](https://github.com/fucksynth/spaceten-web-desktop),
 squeezed into a phone.
 
-| | | |
-| --- | --- | --- |
-| ![more](docs/more-en.png) | ![themes](docs/themes-en.png) | ![plugins](docs/plugins-en.png) |
+| | | | |
+| --- | --- | --- | --- |
+| ![home](docs/home-en.png) | ![chat with stickers](docs/chat-en.png) | ![themes](docs/themes-en.png) | ![plugins](docs/plugins-en.png) |
 
 ## how to get it
 
@@ -29,13 +29,17 @@ the language.
 ## what it does
 
 - **tabs at the bottom**: home, search, messages, activity, you. the badges count what's new
+- **home is a feed**: friends, all, blogs, forum. «+» to post something, pull down to refresh
 - **our own chat**: swipe to reply, long press for reactions, editing and deleting. drafts, pictures, search in a chat
-- **stickers**: your own packs from pictures and packs by link, shared with spaceten web desktop
+- **stickers**: your own packs from pictures and packs by link, shared with spaceten web desktop (links need app 1.2.0)
+- **posts and comments** made for a phone: threads, reactions, pictures, editing your own comments
+- **watch a thread**: the bell under a post, the app tells you when someone replies
+- **saved posts** open without internet too, and unfinished text doesn't get lost
+- **status and mood** change right on the «you» tab
 - **who wrote**: a strip on top with the faces of whoever just messaged you, tap it and you're in the chat
-- **friends online** on the home page, a row of faces. off in settings
-- **search** people by name and your chats by text, from the bar on top
-- **themes**: the same ones as on windows, plus your own (8 colors, you see it on the site right away)
-- **plugin market**: the same one as on windows. drafts, bigger text, videos from links, bookmarks and the rest
+- **search** people by name and your chats by text. nothing typed yet: who's online now
+- **themes**: the same ones as on windows, 20 of them, plus your own (8 colors, you see it on the site right away)
+- **plugin market**: the same one as on windows. 27 of them: bigger text, videos from links, quick phrases, blurred pictures and the rest
 - the site speaks the app's language: menus, buttons, labels. people's posts stay as they are
 - **notifications** while the app is open, with the name, text and avatar. answer right from the notification
 - **when it's closed** the iphone wakes the app now and then (from ~15 minutes to a few hours, it decides)
