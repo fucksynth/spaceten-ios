@@ -37,6 +37,7 @@ the language.
 - **saved posts** open without internet too, and unfinished text doesn't get lost
 - **status and mood** change right on the «you» tab
 - **who wrote**: a strip on top with the faces of whoever just messaged you, tap it and you're in the chat
+- **friends online**: a row of faces on the friends tab of the home page. off in settings
 - **search** people by name and your chats by text. nothing typed yet: who's online now
 - **themes**: the same ones as on windows, 20 of them, plus your own (8 colors, you see it on the site right away)
 - **plugin market**: the same one as on windows. 27 of them: bigger text, videos from links, quick phrases, blurred pictures and the rest
