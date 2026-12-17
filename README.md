@@ -40,7 +40,7 @@ the language.
 - **friends online**: a row of faces on the friends tab of the home page. off in settings
 - **search** people by name and your chats by text. nothing typed yet: who's online now
 - **themes**: the same ones as on windows, 20 of them, plus your own (8 colors, you see it on the site right away)
-- **plugin market**: the same one as on windows. 27 of them: bigger text, videos from links, quick phrases, blurred pictures and the rest
+- **plugin market**: the same one as on windows. bigger text, videos from links, quick phrases, blurred pictures and the rest
 - the site speaks the app's language: menus, buttons, labels. people's posts stay as they are
 - **notifications** while the app is open, with the name, text and avatar. answer right from the notification
 - **when it's closed** the iphone wakes the app now and then (from ~15 minutes to a few hours, it decides)
