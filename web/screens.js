@@ -428,6 +428,82 @@ html[data-stm-scr] #stm-scr{display:block}
       U.row("bell", ch.muted ? (ru ? "включить уведомления" : "turn notifications on") : (ru ? "без уведомлений" : "mute"), () => { close(); pref("muted"); }),
     ], who);
   }
+  // hold a face or the activity tab without leaving the page
+  function preview(nick) {
+    const U = window.__stmUi, x = t(), ru = K.lang() === "ru";
+    const body = K.el("div", {}, K.el("div", { class: "ttl" }, "…"));
+    const close = U.sheet(() => body, nick ? "@" + nick : K.w().activity);
+    const visit = path => { close(); K.go(path); };
+    const note = text => K.el("div", { style: "padding:8px 20px;overflow-wrap:anywhere" }, text);
+    const failed = () => body.replaceChildren(note(x.fail));
+    if (!nick) {
+      const full = U.row("activity", ru ? "вся активность" : "all activity", () => visit("/activity"));
+      Promise.all(["activity","friends","relationships"].map(category =>
+        K.api("/notifications?category=" + category).then(d => d.items || []).catch(() => null)
+      )).then(groups => {
+        if (!body.isConnected) return;
+        const items = groups.flat().filter(Boolean).sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0,6);
+        const rows = items.map(it => K.el("button", { onclick: () => {
+          send("/notifications/ack", "POST", { ids: [String(it.id)], state: "read" }).catch(() => {});
+          visit(it.path || (it.username ? "/profile/" + encodeURIComponent(it.username) : "/activity"));
+        } }, K.icon(it.read_at ? "activity" : "bell"), K.el("span", {},
+          K.el("b", {}, it.display_name || it.username || "spaceten"), K.el("small", {}, what(it)))));
+        body.replaceChildren(...(rows.length ? rows : [note(groups.some(Boolean) ? x.none : x.fail)]), full);
+      }).catch(failed);
+      return;
+    }
+    const path = encodeURIComponent(nick);
+    K.api("/people/" + path).then(p => {
+      if (!body.isConnected) return;
+      const name = p.display_name || nick;
+      const info = [p.online && (ru ? "в сети" : "online"), p.friend_count != null && (ru ? "друзей: " : "friends: ") + p.friend_count].filter(Boolean).join(" · ");
+      body.replaceChildren(K.el("button", { onclick: () => visit("/profile/" + path) },
+        ava(p.avatar_id, name, 52), K.el("span", {}, K.el("b", {}, name), K.el("small", {}, info))));
+      const status = p.status || p.mood || p.intro;
+      if (status) body.append(note(status));
+      const me = K.me();
+      if (!p.id || !me || me.nick?.toLowerCase() === nick.toLowerCase() || p.blocked) return;
+      body.append(U.row("messages", x.write, async b => {
+        b.disabled = true;
+        try {
+          const c = await send("/chat/conversations", "POST", {user_id:p.id});
+          if (!c?.id) throw Error();
+          if (b.isConnected) visit("/messenger/" + c.id);
+        } catch { b.disabled = false; U.toast(x.fail); }
+      }));
+      if (p.friendship && p.friendship !== "incoming") return;
+      const incoming = p.friendship === "incoming";
+      body.append(U.row("friends", incoming ? x.acceptf : x.add, async b => {
+        b.disabled = true;
+        try {
+          await send("/me/friends/" + encodeURIComponent(p.id), "PUT");
+          b.lastElementChild.textContent = incoming ? x.accepted : x.sent;
+        } catch { b.disabled = false; U.toast(x.fail); }
+      }));
+    }).catch(failed);
+  }
+  let pending, held, finger;
+  const stopPreview = () => { clearTimeout(pending); finger = null; };
+  document.addEventListener("touchstart", e => {
+    stopPreview();
+    held = null;
+    const node = e.target.closest?.("[data-stm-person],#stm-tabs [data-k=activity]");
+    if (!node || !K || !window.__stmUi || e.touches.length !== 1) return;
+    finger = e.touches[0];
+    pending = setTimeout(() => {
+      if (!node.isConnected) return;
+      held = node;
+      preview(node.dataset.stmPerson);
+    }, 450);
+  }, {passive:true,capture:true});
+  document.addEventListener("touchmove", e => {
+    if (finger && Math.hypot(e.touches[0].clientX-finger.clientX,e.touches[0].clientY-finger.clientY)>9) stopPreview();
+  }, {passive:true,capture:true});
+  for (const event of ["touchend","touchcancel","scroll","pagehide"]) addEventListener(event,stopPreview,true);
+  document.addEventListener("click", e => {
+    if (held?.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); held = null; }
+  }, true);
+
   function hold(node, f) {
     let timer = 0, done = false, x = 0, y = 0;
     node.addEventListener("touchstart", e => { done = false; x = e.touches[0].clientX; y = e.touches[0].clientY; timer = setTimeout(() => { done = true; navigator.vibrate?.(8); f(); }, 450); }, { passive: true });

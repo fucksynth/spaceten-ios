@@ -225,7 +225,7 @@ html[data-stm-page] #stm-entry{display:none!important}
     const where = cur.kind === "forum" ? [x.forum, e.category_name].filter(Boolean).join(" · ") : cur.kind === "blog" ? [x.blog, e.category_name].filter(Boolean).join(" · ") : x.bulletin;
     const gone = cur.kind === "bulletin" && e.expires_at && left(e.expires_at);
     const mine = K.me?.()?.id === e.author_id;
-    cur.by.replaceChildren(...[K.el("button", { onclick: () => K.go(prof) }, K.media(e.avatar_id, who, 44)),
+    cur.by.replaceChildren(...[K.el("button", { "data-stm-person": e.username, onclick: () => K.go(prof) }, K.media(e.avatar_id, who, 44)),
       K.el("button", { class: "s", onclick: () => K.go(cur.kind === "blog" ? "/blog/user/" + e.author_id : prof) }, K.el("b", {}, who),
         K.el("small", {}, `${where} · ${K.ago(e.created_at)}${gone ? ` · ${x.gone} ${gone}` : ""}`)),
       cur.kind === "blog" && !mine && cur.sub ? K.el("button", { class: "stm-btn" + (cur.sub.subscribed ? " o" : ""), onclick: ev => follow(ev.currentTarget) }, cur.sub.subscribed ? x.following : x.follow) : null].filter(Boolean));
@@ -276,7 +276,7 @@ html[data-stm-page] #stm-entry{display:none!important}
     const x = t(), who = c.display_name || c.username, prof = "/profile/" + encodeURIComponent(c.username);
     const reacts = Object.entries(c.reactions ?? {}).filter(([, n]) => n > 0);
     return K.el("div", { class: "c" + (sub ? " sub" : "") + (has ? " has" : "") },
-      K.el("button", { class: "l", onclick: () => K.go(prof) }, K.media(c.avatar_id, who, sub ? 28 : 36)),
+      K.el("button", { class: "l", "data-stm-person": c.username, onclick: () => K.go(prof) }, K.media(c.avatar_id, who, sub ? 28 : 36)),
       K.el("div", { class: "s" },
         K.el("div", { class: "who" }, K.el("b", { onclick: () => K.go(prof) }, who),
           K.el("span", {}, K.ago(c.created_at)), c.pinned ? K.el("span", {}, "· " + x.pinned) : null, c.edited_at ? K.el("span", {}, "· " + x.edited) : null),

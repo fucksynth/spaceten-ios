@@ -14,6 +14,7 @@
   // ---------- words ----------
   const W = {
     ru: {
+      arrange: "вкладки снизу", position: "место",
       home: "домой", messages: "сообщения", activity: "активность", people: "люди", more: "ещё",
       search: "люди и переписки", cancel: "отмена", back: "назад", reload: "обновить",
       wrote1: "новое сообщение", wroteN: "написали тебе", and: "и", andmore: "и ещё", online: "в сети",
@@ -62,6 +63,7 @@
         blocks: "блокировки", invite: "пригласить", support: "поддержать", donate: "поддержать", relationships: "связи", report: "жалоба", help: "помощь" },
     },
     en: {
+      arrange: "tabs at the bottom", position: "position",
       home: "home", messages: "messages", activity: "activity", people: "people", more: "more",
       search: "search people and chats", cancel: "cancel", back: "back", reload: "reload",
       wrote1: "new message", wroteN: "wrote to you", and: "and", andmore: "and", online: "online",
@@ -423,6 +425,7 @@ html[data-stm-home]:not([data-stm-typing]) .stm-fab{display:grid}
 .stm-sheet .dim{position:absolute;inset:0;background:#000a;animation:stm-fade .18s ease}
 .stm-sheet .box{position:relative;background:var(--stm-card);border-radius:22px 22px 0 0;padding:8px 0 calc(18px + env(safe-area-inset-bottom));animation:stm-up .22s cubic-bezier(.2,.8,.2,1)}
 .stm-sheet .grab{width:38px;height:5px;border-radius:3px;background:var(--stm-line);margin:0 auto 8px}
+[data-stm-person],#stm-tabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .stm-sheet .ttl{font-weight:800;font-size:17px;padding:4px 20px 8px}
 .stm-sheet button{display:flex;align-items:center;gap:14px;width:100%;padding:11px 20px;background:none;border:0;color:inherit;text-align:left;font:inherit}
 .stm-sheet button b{display:block;font-weight:600;font-size:16px}
@@ -480,6 +483,26 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
     else done();
   };
   const TABS = [["home", "/home"], ["find", null], ["messages", "/messenger"], ["activity", "/activity"], ["me", null]];
+  const tabName = k => k === "find" ? w().search_t : k === "me" ? w().me_t : w()[k];
+  const tabOrder = () => {
+    const all = TABS.map(([k]) => k), order = set().tabOrder;
+    return Array.isArray(order) && order.length === all.length && all.every(k => order.includes(k)) ? [...order] : all;
+  };
+  function arrangeTabs() {
+    const U = window.__stmUi, order = tabOrder();
+    const choose = (i, close) => {
+      close(true);
+      U.sheet(done => order.map((key,j) => U.row(key === "me" ? "people" : key, tabName(key), () => {
+        [order[i],order[j]] = [order[j],order[i]];
+        set().tabOrder = order;
+        save();
+        bars();
+        done(true);
+        arrangeTabs();
+      })), w().position + " " + (i+1));
+    };
+    U.sheet(close => order.map((key,i) => U.row(key === "me" ? "people" : key, (i+1) + ". " + tabName(key), () => choose(i, close))), w().arrange);
+  }
   const tabOf = p => /^\/(home)?$/.test(p) ? "home" : /^\/messenger/.test(p) ? "messages" : /^\/activity/.test(p) ? "activity" : /^\/(browse|search|friends)/.test(p) ? "find" : null;
   // the header names where you are
   const titleOf = (p, pg) => {
@@ -691,6 +714,7 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
           "aria-pressed": String(lang() === l), onclick: () => { s.lang = l; save(); window.__sttr_set?.(l); render(); bars(); },
         }, l === "ru" ? "русский" : "english"))))),
         el("div", { class: "grp" },
+          row(null, t.arrange, null, null, arrangeTabs),
           row(null, t.friends, t.friends2, sw(s.friends !== false, v => { s.friends = v; st.friends = v; save(); if (v) st.friendsNow?.(); bars(); })),
           row(null, t.keepup, t.keepup2, sw(s.keepup !== false, v => { s.keepup = v; st.keepup = v; save(); })),
           row(null, t.p_phone, t.p_phone2, sw(s.profiles !== "site", v => { s.profiles = v ? "phone" : "site"; save(); }))),
@@ -919,8 +943,10 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
     if (!built) return;
     // the address bar is the truth: a missed "at" must never leave the home (or a tab) showing over another page
     const t = w(), path = location.pathname, here = page ? (page === "search" ? "find" : "me") : tabOf(path);
+    const order = tabOrder();
     for (const b of tabs.children) {
       const k = b.dataset.k;
+      b.style.order = order.indexOf(k);
       b.setAttribute("aria-current", String(k === here));
       const n = k === "messages" ? news.counts.messages : k === "activity" ? news.counts.other : k === "me" ? window.__stmKeep?.fresh() ?? 0 : 0;
       const dot = b.querySelector(".dot");
@@ -1066,7 +1092,7 @@ html[data-stm-scrolling] .stm-fab{transform:translateY(calc(100% + 30px));opacit
     const pic = (e.media ?? []).find(id => /^[0-9a-f-]{36}$/i.test(id));
     const mine = e.my_marks?.includes("like");
     return el("button", { class: "post", onclick: () => go(pathOf(e)) },
-      el("span", { class: "l", onclick: ev => { ev.stopPropagation(); go(prof); } }, media(e.avatar_id, who, 40)),
+      el("span", { class: "l", "data-stm-person": e.username, onclick: ev => { ev.stopPropagation(); go(prof); } }, media(e.avatar_id, who, 40)),
       el("span", { class: "r" },
         el("span", { class: "h" }, el("b", {}, who), el("span", {}, `· ${where.replace(/ · $/, "")} · ${ago(e.created_at)}`)),
         e.title ? el("span", { class: "ti" }, e.title) : null,

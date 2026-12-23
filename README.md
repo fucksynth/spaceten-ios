@@ -29,6 +29,9 @@ the language.
 ## what it does
 
 - **tabs at the bottom**: home, search, messages, activity, you. the badges count what's new
+- **you → general → tabs at the bottom**: pick a position, then a tab. the two swap places
+- hold the heart at the bottom to see recent notifications without leaving the page
+- **mini profile**: hold a picture next to a post or comment. message them or add them as a friend right there
 - **home is a feed**: friends, all, blogs, forum. «+» to post something, pull down to refresh
 - **our own chat**: swipe to reply, long press for reactions, editing and deleting. drafts, pictures, search in a chat
 - **stickers**: your own packs from pictures and packs by link, shared with spaceten web desktop (links need app 1.2.0)

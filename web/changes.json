@@ -1,4 +1,16 @@
 {
+  "1.5.0": {
+    "ru": [
+      "зажми аватарку в ленте, записи или комментариях — откроется мини-профиль. тут же можно написать или добавить в друзья",
+      "зажми сердечко снизу, чтобы посмотреть последние уведомления и остаться на странице",
+      "ты → общее → вкладки снизу: выбери место, потом вкладку, которую хочешь туда поставить"
+    ],
+    "en": [
+      "hold a picture next to a post or comment for a mini profile. send a message or add them as a friend right there",
+      "hold the heart at the bottom to see recent notifications without leaving the page",
+      "you → general → tabs at the bottom: pick a position, then the tab you want there"
+    ]
+  },
   "1.4.0": {
     "ru": [
       "свой чат вместо сайтового: свайп вправо отвечает, долгое нажатие открывает реакции, правку и удаление. черновики, поиск по переписке, до 4 картинок",
